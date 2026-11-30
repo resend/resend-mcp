@@ -15,7 +15,7 @@ const templateVariableSchema = z.object({
     .string()
     .nonempty()
     .describe(
-      'The variable key. Recommend capitalizing (e.g., PRODUCT_NAME). NEVER include reserved names in this list: FIRST_NAME, LAST_NAME, EMAIL, RESEND_UNSUBSCRIBE_URL — they are automatically available and will cause a validation error if added.',
+      'The variable key. Recommend capitalizing (e.g., PRODUCT_NAME). NEVER use the reserved names FIRST_NAME, LAST_NAME, EMAIL or RESEND_UNSUBSCRIBE_URL as keys: they cause a validation error. FIRST_NAME, LAST_NAME, EMAIL and contact.* fields are filled in for broadcasts only: in a template sent by an automation, {{{FIRST_NAME}}} renders empty and {{{contact.first_name}}} fails the send. {{{RESEND_UNSUBSCRIBE_URL}}} is different: automation emails fill it in too, so use it in the template without declaring it. To show a contact field in a template sent by an automation, declare your own key (e.g., USER_FIRST_NAME) and map it to contact.first_name in the send_email step. Give that key a fallbackValue: without one, the send fails for every contact that has no first name.',
     ),
   type: z
     .enum(['string', 'number'])
@@ -31,6 +31,10 @@ const templateVariableSchema = z.object({
 const CREATE_TEMPLATE_TOOL = {
   title: 'Create Template',
   description: `Create a new email template in Resend. Templates are created in draft status. Use publish-template to make them available for sending. Variables use triple-brace syntax in HTML: {{{VAR_NAME}}}.
+
+**Contact fields:** a template only reads the variables it declares. Never write {{{contact.first_name}}}, {{{FIRST_NAME}}}, {{{LAST_NAME}}}, {{{EMAIL}}} or an inline fallback like {{{contact.first_name|there}}} in a template: those work in broadcasts only. In an automation, contact.* and inline fallbacks fail the send, and the reserved names render empty ("Hi ,"). Declare a variable (e.g. USER_FIRST_NAME) with a fallbackValue, and map it to contact.first_name in the automation's send_email step. Without the fallbackValue, the send fails for every contact that has no first name.
+
+**Unsubscribe link:** {{{RESEND_UNSUBSCRIBE_URL}}} is the one reserved name that works in a template sent by an automation. Use it as the link href and do not declare it as a variable.
 
 **Workflow:** create-template → get-tiptap-json-content (with include_schema: true) → compose-template → publish-template.
 
@@ -176,7 +180,9 @@ const UPDATE_TEMPLATE_TOOL = {
   title: 'Update Template',
   description: `Update template metadata by ID, alias, or Resend dashboard URL (name, subject, from, html, variables, etc.). After updating a published template, use publish-template again to make the changes live. To edit TipTap content, use compose-template instead.
 
-**Note on html/text fields:** Setting html or text via this tool replaces any content previously set via compose-template. This switch is lossy — some content or formatting may be lost. Prefer compose-template for content changes. If the template was composed with TipTap content, ask the user before overwriting it with raw HTML.`,
+**Note on html/text fields:** Setting html or text via this tool replaces any content previously set via compose-template. This switch is lossy: some content or formatting may be lost. Prefer compose-template for content changes. If the template was composed with TipTap content, ask the user before overwriting it with raw HTML.
+
+**Contact fields:** the create-template rules apply here too. Never write {{{contact.first_name}}}, {{{FIRST_NAME}}}, {{{LAST_NAME}}}, {{{EMAIL}}} or an inline fallback like {{{contact.first_name|there}}} in the html, text or subject. Declare a variable with a fallbackValue and map it to the contact field in the automation's send_email step.`,
   inputSchema: {
     id: z
       .string()

@@ -16,7 +16,7 @@ const CREATE_BROADCAST_TOOL_BASE = {
 **When to use:**
 - User wants to "email my list", "send a newsletter", "broadcast to my segment", "email all contacts in X"
 - Newsletter, announcement, or bulk message to one segment
-- Supports personalization: {{{FIRST_NAME}}}, {{{LAST_NAME}}}, {{{EMAIL}}}, {{{RESEND_UNSUBSCRIBE_URL}}}
+- Supports personalization: {{{FIRST_NAME}}}, {{{LAST_NAME}}}, {{{EMAIL}}}, {{{RESEND_UNSUBSCRIBE_URL}}}. Include {{{RESEND_UNSUBSCRIBE_URL}}} in every broadcast: it is what adds the unsubscribe link. {{{FIRST_NAME}}}, {{{LAST_NAME}}} and {{{EMAIL}}} work in broadcasts only, not in templates (a template sent by an automation declares its own variables, see create-template)
 
 **"All contacts" note:** Broadcasts require a segment. There is no "all contacts" option in the API. If the user wants to send to all contacts, check list-segments for an existing segment that covers everyone. If none exists, suggest creating one with create-segment.
 
@@ -49,13 +49,13 @@ function buildCreateBroadcastInputSchema(
       .string()
       .optional()
       .describe(
-        'Plain text version of the email content. The following placeholders may be used to personalize the email content: {{{FIRST_NAME|fallback}}}, {{{LAST_NAME|fallback}}}, {{{EMAIL}}}, {{{RESEND_UNSUBSCRIBE_URL}}}. If omitted, HTML will be used to generate it. Pass an empty string to disable automatic text generation.',
+        'Plain text version of the email content. The following placeholders may be used to personalize the email content: {{{FIRST_NAME|fallback}}}, {{{LAST_NAME|fallback}}}, {{{EMAIL}}}, {{{RESEND_UNSUBSCRIBE_URL}}}. Include {{{RESEND_UNSUBSCRIBE_URL}}} in every broadcast to add an unsubscribe link. The FIRST_NAME, LAST_NAME and EMAIL placeholders and the inline |fallback work in broadcasts only, not in templates. If omitted, HTML will be used to generate it. Pass an empty string to disable automatic text generation.',
       ),
     html: z
       .string()
       .optional()
       .describe(
-        `HTML version of the email content. Placeholders: {{{FIRST_NAME|fallback}}}, {{{LAST_NAME|fallback}}}, {{{EMAIL}}}, {{{RESEND_UNSUBSCRIBE_URL}}}.\n\n${EMAIL_HTML_RULES}`,
+        `HTML version of the email content. Placeholders: {{{FIRST_NAME|fallback}}}, {{{LAST_NAME|fallback}}}, {{{EMAIL}}}, {{{RESEND_UNSUBSCRIBE_URL}}}. Include {{{RESEND_UNSUBSCRIBE_URL}}} in every broadcast to add an unsubscribe link. The FIRST_NAME, LAST_NAME and EMAIL placeholders and the inline |fallback work in broadcasts only, not in templates.\n\n${EMAIL_HTML_RULES}`,
       ),
     previewText: z.string().optional().describe('Preview text for the email'),
     ...(!senderEmailAddress
