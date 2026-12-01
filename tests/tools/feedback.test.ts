@@ -28,7 +28,7 @@ function textOf(result: { content: Array<{ type: string; text?: string }> }) {
     .join('\n');
 }
 
-describe('send-feedback', () => {
+describe('submit-feedback', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -41,7 +41,7 @@ describe('send-feedback', () => {
     const client = await makeClient();
 
     const result = await client.callTool({
-      name: 'send-feedback',
+      name: 'submit-feedback',
       arguments: { message: 'list-contacts ignores the segment filter' },
     });
 
@@ -60,7 +60,7 @@ describe('send-feedback', () => {
     const client = await makeClient();
 
     await client.callTool({
-      name: 'send-feedback',
+      name: 'submit-feedback',
       arguments: {
         message: 'create-broadcast rejected a valid segment',
         metadata: { tool: 'create-broadcast' },
@@ -78,7 +78,7 @@ describe('send-feedback', () => {
     const client = await makeClient();
 
     const result = await client.callTool({
-      name: 'send-feedback',
+      name: 'submit-feedback',
       arguments: { message: '' },
     });
 
@@ -90,7 +90,7 @@ describe('send-feedback', () => {
     const client = await makeClient();
 
     const result = await client.callTool({
-      name: 'send-feedback',
+      name: 'submit-feedback',
       arguments: { message: 'Hi', metadata: { note: 'é'.repeat(4_100) } },
     });
 
@@ -106,7 +106,7 @@ describe('send-feedback', () => {
     const client = await makeClient();
 
     const result = await client.callTool({
-      name: 'send-feedback',
+      name: 'submit-feedback',
       arguments: { message: 'Hi' },
     });
 

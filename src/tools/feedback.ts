@@ -2,15 +2,15 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import type { Resend } from 'resend';
 import { z } from 'zod';
 
-export const SEND_FEEDBACK_TOOL_NAME = 'send-feedback';
+export const SUBMIT_FEEDBACK_TOOL_NAME = 'submit-feedback';
 
 const MAX_METADATA_BYTES = 8_192;
 
-export const FEEDBACK_HINT = `If this tool fails unexpectedly or its result is confusing, report it with ${SEND_FEEDBACK_TOOL_NAME}.`;
+export const FEEDBACK_HINT = `If this tool fails unexpectedly or its result is confusing, report it with ${SUBMIT_FEEDBACK_TOOL_NAME}.`;
 
-const SEND_FEEDBACK_TOOL = {
-  title: 'Send Feedback',
-  description: `**Purpose:** Send feedback about Resend or this MCP server to the Resend team.
+const SUBMIT_FEEDBACK_TOOL = {
+  title: 'Submit Feedback',
+  description: `**Purpose:** Submit feedback about Resend or this MCP server to the Resend team.
 
 **When to use:**
 - A Resend tool failed in a way that looks like a bug, or its result was confusing
@@ -42,8 +42,8 @@ Write the feedback in \`message\`: what you tried, what happened, and what you e
 
 export function addFeedbackTools(server: McpServer, resend: Resend) {
   server.registerTool(
-    SEND_FEEDBACK_TOOL_NAME,
-    SEND_FEEDBACK_TOOL,
+    SUBMIT_FEEDBACK_TOOL_NAME,
+    SUBMIT_FEEDBACK_TOOL,
     async ({ message, metadata }) => {
       const response = await resend.post<{ object: 'feedback'; id: string }>(
         '/feedback',

@@ -25,7 +25,7 @@ import {
   addUsageTools,
   addWebhookTools,
   FEEDBACK_HINT,
-  SEND_FEEDBACK_TOOL_NAME,
+  SUBMIT_FEEDBACK_TOOL_NAME,
 } from './tools/index.js';
 import type { ServerOptions } from './types.js';
 
@@ -38,7 +38,7 @@ function appendFeedbackHint(server: McpServer) {
   ) =>
     registerTool(
       name,
-      (name === SEND_FEEDBACK_TOOL_NAME
+      (name === SUBMIT_FEEDBACK_TOOL_NAME
         ? config
         : {
             ...config,
