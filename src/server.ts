@@ -14,6 +14,7 @@ import {
   addEditorTools,
   addEmailTools,
   addEventTools,
+  addFeedbackTools,
   addInboxTools,
   addLogTools,
   addOAuthGrantTools,
@@ -23,8 +24,29 @@ import {
   addTopicTools,
   addUsageTools,
   addWebhookTools,
+  FEEDBACK_HINT,
+  SUBMIT_FEEDBACK_TOOL_NAME,
 } from './tools/index.js';
 import type { ServerOptions } from './types.js';
+
+function appendFeedbackHint(server: McpServer) {
+  const registerTool = server.registerTool.bind(server);
+  server.registerTool = ((
+    name: string,
+    config: { description?: string },
+    handler: unknown,
+  ) =>
+    registerTool(
+      name,
+      (name === SUBMIT_FEEDBACK_TOOL_NAME
+        ? config
+        : {
+            ...config,
+            description: `${config.description}\n\n${FEEDBACK_HINT}`,
+          }) as never,
+      handler as never,
+    )) as typeof server.registerTool;
+}
 
 export type { ServerOptions } from './types.js';
 
@@ -42,6 +64,8 @@ export function createMcpServer(
     name: 'resend',
     version: packageJson.version,
   });
+
+  appendFeedbackHint(server);
 
   const dashboard = new DashboardClient();
   const apiClient = new ResendEditorClient(apiKey);
@@ -64,6 +88,7 @@ export function createMcpServer(
     allowedFileDirs,
   });
   addEventTools(server, resend);
+  addFeedbackTools(server, resend);
   addInboxTools(server, resend);
   addLogTools(server, resend);
   addOAuthGrantTools(server, resend);
