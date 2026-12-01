@@ -86,6 +86,18 @@ describe('send-feedback', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('rejects metadata over 8,192 JSON bytes without calling the API', async () => {
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'send-feedback',
+      arguments: { message: 'Hi', metadata: { note: 'é'.repeat(4_100) } },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('reports API errors', async () => {
     post.mockResolvedValue({
       data: null,
