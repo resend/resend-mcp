@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const SEND_FEEDBACK_TOOL_NAME = 'send-feedback';
 
-export const FEEDBACK_HINT = `If this tool fails unexpectedly, is confusing, or is missing something the user needed, report it with ${SEND_FEEDBACK_TOOL_NAME}.`;
+export const FEEDBACK_HINT = `If this tool fails unexpectedly or its result is confusing, report it with ${SEND_FEEDBACK_TOOL_NAME}.`;
 
 const SEND_FEEDBACK_TOOL = {
   title: 'Send Feedback',
@@ -12,8 +12,9 @@ const SEND_FEEDBACK_TOOL = {
 
 **When to use:**
 - A Resend tool failed in a way that looks like a bug, or its result was confusing
-- The user needed something these tools can't do
 - The user asks to send feedback to Resend
+
+**When not to use:** to ask for a tool or capability that doesn't exist yet.
 
 Write the feedback in \`message\`: what you tried, what happened, and what you expected. Don't include API keys or other secrets.`,
   inputSchema: {
