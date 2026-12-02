@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import type { Resend } from 'resend';
+import type { CreateEmailOptions, Resend } from 'resend';
 import { z } from 'zod';
 import { readAllowedFile } from '../lib/safe-access.js';
 
@@ -37,13 +37,40 @@ function buildSendEmailInputSchema(
       .describe(
         'Array of recipient email addresses (1-50 recipients), e.g. "jane@example.com" or "Jane Doe <jane@example.com>"',
       ),
-    subject: z.string().describe('Email subject line'),
-    text: z.string().describe('Plain text email content'),
+    subject: z
+      .string()
+      .optional()
+      .describe(
+        'Email subject line. Required unless template is set; with a template it overrides the template subject.',
+      ),
+    text: z
+      .string()
+      .optional()
+      .describe(
+        'Plain text email content. Required unless template is set; must be omitted when template is set.',
+      ),
     html: z
       .string()
       .optional()
       .describe(
-        'HTML email content. When provided, the plain text argument MUST be provided as well.',
+        'HTML email content. When provided, the plain text argument MUST be provided as well. Must be omitted when template is set.',
+      ),
+    template: z
+      .object({
+        id: z
+          .string()
+          .nonempty()
+          .describe('The ID or alias of a published template.'),
+        variables: z
+          .record(z.string(), z.union([z.string(), z.number()]))
+          .optional()
+          .describe(
+            'Values for the template variables, keyed by variable key (e.g. {"TEAM_NAME": "Acme"}). Variables left out use their fallback value.',
+          ),
+      })
+      .optional()
+      .describe(
+        'Send a published template instead of text/html. The template supplies the content, and its subject unless subject is given. Drafts cannot be sent: publish the template first.',
       ),
     cc: z
       .array(z.string().nonempty())
@@ -573,6 +600,7 @@ export function addEmailTools(
       subject,
       text,
       html,
+      template,
       replyTo,
       scheduledAt,
       cc,
@@ -583,6 +611,18 @@ export function addEmailTools(
       headers,
       idempotencyKey,
     }) => {
+      if (template && (text !== undefined || html !== undefined)) {
+        throw new Error(
+          'template cannot be combined with text or html: the template supplies the content. Remove text and html, or remove template.',
+        );
+      }
+
+      if (!template && (subject === undefined || text === undefined)) {
+        throw new Error(
+          'subject and text are required unless template is set.',
+        );
+      }
+
       const fromEmailAddress = from ?? senderEmailAddress;
       const replyToEmailAddresses = replyTo ?? replierEmailAddresses;
 
@@ -603,10 +643,14 @@ export function addEmailTools(
       // Explicitly structure the request with all parameters to ensure they're passed correctly
       const emailRequest: {
         to: string[];
-        subject: string;
-        text: string;
+        subject?: string;
+        text?: string;
+        template?: {
+          id: string;
+          variables?: Record<string, string | number>;
+        };
         from: string;
-        replyTo: string | string[];
+        replyTo?: string | string[];
         html?: string;
         scheduledAt?: string;
         cc?: string[];
@@ -624,13 +668,23 @@ export function addEmailTools(
         }>;
         topicId?: string;
         headers?: Record<string, string>;
-      } = {
-        to,
-        subject,
-        text,
-        from: fromEmailAddress,
-        replyTo: replyToEmailAddresses,
-      };
+      } = template
+        ? {
+            to,
+            ...(subject !== undefined && { subject }),
+            template,
+            from: fromEmailAddress,
+            ...(replyToEmailAddresses.length > 0 && {
+              replyTo: replyToEmailAddresses,
+            }),
+          }
+        : {
+            to,
+            subject,
+            text,
+            from: fromEmailAddress,
+            replyTo: replyToEmailAddresses,
+          };
 
       // Add optional parameters conditionally
       if (html) {
@@ -697,7 +751,7 @@ export function addEmailTools(
       }
 
       const response = await resend.emails.send(
-        emailRequest,
+        emailRequest as CreateEmailOptions,
         idempotencyKey ? { idempotencyKey } : undefined,
       );
 
