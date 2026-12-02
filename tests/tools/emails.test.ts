@@ -223,6 +223,140 @@ describe('send-email idempotency key', () => {
   });
 });
 
+describe('send-email template', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    send.mockResolvedValue({
+      data: { id: 'email_1' },
+      error: null,
+    });
+  });
+
+  it('sends a template without subject or text', async () => {
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'send-email',
+      arguments: {
+        from: 'onboarding@resend.dev',
+        to: ['delivered@resend.dev'],
+        template: {
+          id: 'subscription-canceled',
+          variables: { TEAM_NAME: 'Acme', SEATS: 3 },
+        },
+      },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(send).toHaveBeenCalledWith(
+      {
+        to: ['delivered@resend.dev'],
+        from: 'onboarding@resend.dev',
+        template: {
+          id: 'subscription-canceled',
+          variables: { TEAM_NAME: 'Acme', SEATS: 3 },
+        },
+      },
+      undefined,
+    );
+    expect(textOf(result)).toContain('Email sent successfully');
+  });
+
+  it('passes subject and replyTo alongside a template', async () => {
+    const client = await makeClient();
+    await client.callTool({
+      name: 'send-email',
+      arguments: {
+        from: 'onboarding@resend.dev',
+        to: ['delivered@resend.dev'],
+        subject: 'Override',
+        replyTo: ['support@example.com'],
+        template: { id: 'tmpl_1' },
+      },
+    });
+
+    expect(send).toHaveBeenCalledWith(
+      {
+        to: ['delivered@resend.dev'],
+        from: 'onboarding@resend.dev',
+        subject: 'Override',
+        replyTo: ['support@example.com'],
+        template: { id: 'tmpl_1' },
+      },
+      undefined,
+    );
+  });
+
+  it.each([
+    { text: 'world' },
+    { html: '<p>world</p>' },
+    { text: 'world', html: '<p>world</p>' },
+  ])('rejects template combined with %o', async (content) => {
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'send-email',
+      arguments: {
+        from: 'onboarding@resend.dev',
+        to: ['delivered@resend.dev'],
+        template: { id: 'tmpl_1' },
+        ...content,
+      },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain(
+      'template cannot be combined with text or html',
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { text: 'world' },
+    { subject: 'hello' },
+  ])('rejects a send without template that lacks subject or text: %o', async (content) => {
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'send-email',
+      arguments: {
+        from: 'onboarding@resend.dev',
+        to: ['delivered@resend.dev'],
+        ...content,
+      },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain(
+      'subject and text are required unless template is set',
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('sends the same request as before when template is not set', async () => {
+    const client = await makeClient();
+    await client.callTool({
+      name: 'send-email',
+      arguments: {
+        from: 'onboarding@resend.dev',
+        to: ['delivered@resend.dev'],
+        subject: 'hello',
+        text: 'world',
+        html: '<p>world</p>',
+      },
+    });
+
+    expect(send).toHaveBeenCalledWith(
+      {
+        to: ['delivered@resend.dev'],
+        subject: 'hello',
+        text: 'world',
+        html: '<p>world</p>',
+        from: 'onboarding@resend.dev',
+        replyTo: [],
+      },
+      undefined,
+    );
+  });
+});
+
 describe('send-batch-emails idempotency key', () => {
   beforeEach(() => {
     vi.clearAllMocks();
