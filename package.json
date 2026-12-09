@@ -1,6 +1,6 @@
 {
   "name": "resend-mcp",
-  "version": "2.32.0",
+  "version": "2.33.0",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -50,7 +50,7 @@
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   },
-  "packageManager": "pnpm@11.2.2",
+  "packageManager": "pnpm@12.26.0",
   "repository": {
     "type": "git",
     "url": "https://github.com/resend/resend-mcp"

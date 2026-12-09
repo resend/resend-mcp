@@ -220,7 +220,7 @@ const UPDATE_TEMPLATE_TOOL = {
 const REMOVE_TEMPLATE_TOOL = {
   title: 'Remove Template',
   description:
-    'Remove an email template by ID, alias, or Resend dashboard URL from Resend. Before using this tool, you MUST double-check with the user that they want to remove this template. Reference the NAME of the template when double-checking, and warn the user that removing a template is irreversible. You may only use this tool if the user explicitly confirms they want to remove the template after you double-check.',
+    "Remove an email template by ID, alias, or Resend dashboard URL from Resend. Before using this tool, you MUST double-check with the user that they want to remove this template. Reference the NAME of the template when double-checking, and warn the user that removing a template is irreversible. You may only use this tool if the user explicitly confirms they want to remove the template after you double-check. A template that a published automation (enabled or draining) still sends can't be removed: the API returns a 409 that names those automations. Tell the user to remove the template from their send steps or stop the enabled ones, and to wait for a draining one's runs to finish, then try again.",
   inputSchema: {
     id: z
       .string()
