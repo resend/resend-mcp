@@ -296,11 +296,13 @@ export function addContactTools(server: McpServer, resend: Resend) {
 
       const options: Record<string, unknown> = {};
       if (segmentId) options.segmentId = segmentId;
-      options.limit = limit ?? 20;
+      if (limit !== undefined) options.limit = limit;
       if (after) options.after = after;
       if (before) options.before = before;
 
-      const response = await resend.contacts.list(options);
+      const response = await resend.contacts.list(
+        Object.keys(options).length > 0 ? options : undefined,
+      );
 
       if (response.error) {
         throw new Error(

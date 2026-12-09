@@ -132,7 +132,7 @@ const LIST_BROADCASTS_TOOL = {
 
 **NOT for:** Listing transactional emails (use list-emails). Not for listing segments or contacts (use list-segments, list-contacts).
 
-**Returns:** For each broadcast: id, name, segment_id, status, created_at, scheduled_at, sent_at. Results are paginated (20 per page by default); use limit and after/before to page through more.
+**Returns:** For each broadcast: id, name, segment_id, status, created_at, scheduled_at, sent_at. Use limit and after/before to page through large lists.
 
 **When to use:** User asks "show my broadcasts", "what newsletters did I send?", "list campaigns". Use get-broadcast for full details of one.`,
   inputSchema: {
@@ -142,7 +142,7 @@ const LIST_BROADCASTS_TOOL = {
       .max(100)
       .optional()
       .describe(
-        'Number of broadcasts to retrieve. Default: 20, Max: 100, Min: 1',
+        'Number of broadcasts to retrieve (1-100). If omitted, the API default applies: all broadcasts until March 9, 2027, then 100.',
       ),
     after: z
       .string()
@@ -570,12 +570,13 @@ export function addBroadcastTools(
         );
       }
 
-      const pageLimit = limit ?? 20;
       const paginationOptions = after
-        ? { limit: pageLimit, after }
+        ? { limit, after }
         : before
-          ? { limit: pageLimit, before }
-          : { limit: pageLimit };
+          ? { limit, before }
+          : limit !== undefined
+            ? { limit }
+            : undefined;
 
       const response = await resend.broadcasts.list(paginationOptions);
 

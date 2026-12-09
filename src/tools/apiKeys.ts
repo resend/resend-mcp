@@ -113,12 +113,13 @@ export function addApiKeyTools(server: McpServer, resend: Resend) {
         );
       }
 
-      const pageLimit = limit ?? 20;
       const paginationOptions = after
-        ? { limit: pageLimit, after }
+        ? { limit, after }
         : before
-          ? { limit: pageLimit, before }
-          : { limit: pageLimit };
+          ? { limit, before }
+          : limit !== undefined
+            ? { limit }
+            : undefined;
 
       const response = await resend.apiKeys.list(paginationOptions);
 

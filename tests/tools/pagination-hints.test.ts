@@ -104,30 +104,6 @@ describe('list tool pagination hints', () => {
     expect(await call('list-segments', {})).toMatch(/"after".*last ID/);
   });
 
-  it.each([
-    ['list-api-keys', {}, undefined],
-    ['list-broadcasts', {}, undefined],
-    ['list-domains', {}, undefined],
-    ['list-segments', {}, undefined],
-    ['list-contacts', { segmentId: 'segment-id' }, { segmentId: 'segment-id' }],
-  ] as const)('%s always sends a limit', async (name, args, extra) => {
-    list.mockClear();
-    list.mockResolvedValue({
-      data: { data: page, has_more: false },
-      error: null,
-    });
-
-    await call(name, args);
-    expect(list).toHaveBeenLastCalledWith({ ...extra, limit: 20 });
-
-    await call(name, { ...args, limit: 5, after: 'cursor-id' } as never);
-    expect(list).toHaveBeenLastCalledWith({
-      ...extra,
-      limit: 5,
-      after: 'cursor-id',
-    });
-  });
-
   it('omits the hint on the final page', async () => {
     list.mockResolvedValue({
       data: { data: page, has_more: false },
