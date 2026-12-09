@@ -2,6 +2,7 @@ import type { McpServer, ServerContext } from '@modelcontextprotocol/server';
 import type { CreateBroadcastOptions, Resend } from 'resend';
 import { z } from 'zod';
 import { EMAIL_HTML_RULES } from '../lib/email-html-rules.js';
+import { moreResultsHint } from '../lib/pagination-hint.js';
 import type { ResendEditorClient } from '../lib/resend-editor-client.js';
 import { extractIdFromUrl } from '../lib/url-parser.js';
 
@@ -131,10 +132,31 @@ const LIST_BROADCASTS_TOOL = {
 
 **NOT for:** Listing transactional emails (use list-emails). Not for listing segments or contacts (use list-segments, list-contacts).
 
-**Returns:** For each broadcast: id, name, segment_id, status, created_at, scheduled_at, sent_at.
+**Returns:** For each broadcast: id, name, segment_id, status, created_at, scheduled_at, sent_at. Results are paginated (20 per page by default); use limit and after/before to page through more.
 
 **When to use:** User asks "show my broadcasts", "what newsletters did I send?", "list campaigns". Use get-broadcast for full details of one.`,
-  inputSchema: {},
+  inputSchema: {
+    limit: z
+      .number()
+      .min(1)
+      .max(100)
+      .optional()
+      .describe(
+        'Number of broadcasts to retrieve. Default: 20, Max: 100, Min: 1',
+      ),
+    after: z
+      .string()
+      .optional()
+      .describe(
+        'Broadcast ID after which to retrieve more (for forward pagination). Cannot be used with "before".',
+      ),
+    before: z
+      .string()
+      .optional()
+      .describe(
+        'Broadcast ID before which to retrieve more (for backward pagination). Cannot be used with "after".',
+      ),
+  },
 } as const;
 
 const GET_BROADCAST_TOOL = {
@@ -541,8 +563,21 @@ export function addBroadcastTools(
   server.registerTool(
     'list-broadcasts',
     LIST_BROADCASTS_TOOL,
-    async (_args, _ctx) => {
-      const response = await resend.broadcasts.list();
+    async ({ limit, after, before }) => {
+      if (after && before) {
+        throw new Error(
+          'Cannot use both "after" and "before" parameters. Use only one for pagination.',
+        );
+      }
+
+      const pageLimit = limit ?? 20;
+      const paginationOptions = after
+        ? { limit: pageLimit, after }
+        : before
+          ? { limit: pageLimit, before }
+          : { limit: pageLimit };
+
+      const response = await resend.broadcasts.list(paginationOptions);
 
       if (response.error) {
         throw new Error(
@@ -581,6 +616,14 @@ export function addBroadcastTools(
                 .join('\n'),
             }),
           ),
+          ...(response.data.has_more
+            ? [
+                {
+                  type: 'text' as const,
+                  text: moreResultsHint('broadcasts', before),
+                },
+              ]
+            : []),
         ],
       };
     },
