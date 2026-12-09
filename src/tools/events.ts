@@ -40,6 +40,14 @@ const SEND_EVENT_TOOL = {
       .describe(
         'Optional key-value data passed to the automation. Accessible in steps via event.* variables.',
       ),
+    idempotencyKey: z
+      .string()
+      .min(1)
+      .max(256)
+      .optional()
+      .describe(
+        'Optional unique key that prevents duplicate automation runs on retries (sent as the Idempotency-Key header). Use the same key when retrying the same event for the same contact; use a new key for a different event. Must be 1-256 characters.',
+      ),
   },
 } as const;
 
@@ -101,7 +109,7 @@ export function addEventTools(server: McpServer, resend: Resend) {
   server.registerTool(
     'send-event',
     SEND_EVENT_TOOL,
-    async ({ event, contactId, email, payload }) => {
+    async ({ event, contactId, email, payload, idempotencyKey }) => {
       if (!contactId && !email) {
         throw new Error(
           'Either "contactId" or "email" must be provided to identify the contact.',
@@ -115,7 +123,10 @@ export function addEventTools(server: McpServer, resend: Resend) {
         ? { event, contactId, payload }
         : { event, email: email!, payload };
 
-      const response = await resend.events.send(options);
+      const response = await resend.events.send(
+        options,
+        idempotencyKey ? { idempotencyKey } : undefined,
+      );
 
       if (response.error) {
         throw new Error(
