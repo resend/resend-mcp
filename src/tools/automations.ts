@@ -301,7 +301,13 @@ const GET_AUTOMATION_RUNS_TOOL = {
 
 Every run is for one contact, the one named in the event that triggered it. A run cannot go on without it.
 For cancelled and skipped runs, steps that already finished stay finished and emails already sent are not recalled.
-**Step statuses:** pending, running, completed, failed, skipped, waiting`,
+**Step statuses:** pending, running, completed, failed, skipped, waiting
+
+A skipped step's output.reason says why it was skipped:
+- send_email: contact_unsubscribed, contact_opted_out_of_topic or recipient_suppressed
+- any step: contact_deleted, which ends the run as skipped
+With recipient_suppressed the email was still created but not delivered: the output has its email_id, it shows as suppressed in the email logs, and the run can still be completed.
+A completed send_email step means Resend accepted the email, not that it was delivered.`,
   inputSchema: {
     automationId: z
       .string()
