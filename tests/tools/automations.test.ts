@@ -277,3 +277,19 @@ describe('get-automation-runs', () => {
     expect(texts[0]).toContain('Reason: contact_deleted');
   });
 });
+
+describe('variable path guidance', () => {
+  it('lists the allowed var prefixes and says others are rejected', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+    const description =
+      tools.find((t) => t.name === 'create-automation')?.description ?? '';
+
+    expect(description).toContain('{ "var": "wait_events.<event>.<field>" }');
+    expect(description).toContain(
+      '"var" is a path that starts with event., contact. or wait_events.',
+    );
+    expect(description).toContain('{ "var": "firstName" }');
+    expect(description).toContain('Other prefixes are rejected.');
+  });
+});
