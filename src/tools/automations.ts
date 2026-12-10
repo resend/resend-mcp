@@ -22,7 +22,7 @@ Uses "next".
 
 ### send_email — send an email using a published template
 config: { "template": { "id": "<template_id>", "variables": { "<key>": "<value>" } }, "from": "Name <sender@example.com>", "subject": "Email subject", "replyTo": "<address>" }
-**"from" and "subject" are resolved from the step config first, then fall back to the template.** If neither provides a "from" or a "subject", saving the automation fails. Best practice: always set "from" and "subject" on the step config so the automation is self-contained. Use list-domains to find verified domains for "from". "replyTo" and "variables" are optional. Variables can use { "var": "event.<field>" } or { "var": "contact.<field>" } for dynamic values.
+**"from" and "subject" are resolved from the step config first, then fall back to the template.** If neither provides a "from" or a "subject", saving the automation fails. Best practice: always set "from" and "subject" on the step config so the automation is self-contained. Use list-domains to find verified domains for "from". "replyTo" and "variables" are optional. Variables can use { "var": "event.<field>" }, { "var": "contact.<field>" } or { "var": "wait_events.<event>.<field>" } for dynamic values. "var" is a path that starts with event., contact. or wait_events., and it is the only key: other prefixes like payload. or trigger., a bare field name like { "var": "firstName" }, and extra keys like "fallback" are rejected (set fallbacks on the template variable). In wait_events.<event>.<field>, <event> is the event name an earlier wait_for_event step waited for, e.g. { "var": "wait_events.user.upgraded.plan" }. For a fixed value pass it directly, e.g. "PLAN": "pro".
 **Contact fields go through the step, not the template.** The template only reads the variables mapped here. To greet the contact by name, the template declares a variable (e.g. USER_FIRST_NAME) and the step maps it: "variables": { "USER_FIRST_NAME": { "var": "contact.first_name" } }. Set a fallbackValue on that template variable: a contact with no first name leaves it unset, and without a fallback the step fails for that contact. Never write {{{contact.first_name}}} or {{{contact.first_name|there}}} in the template: that is broadcast syntax, and saving the automation fails. {{{FIRST_NAME}}}, {{{LAST_NAME}}} and {{{EMAIL}}} are broadcast only too: here they render empty. Use your own key instead of declaring or mapping them. {{{RESEND_UNSUBSCRIBE_URL}}} is the exception: every send_email step fills it in with the contact's unsubscribe link, so use it in the template and never map it.
 Uses "next".
 
@@ -46,7 +46,7 @@ Uses "branches": { "event_received": "<step_key>", "timeout": "<step_key_or_null
 
 ### contact_update — update contact fields
 config: { "firstName": "<value>", "lastName": "<value>", "unsubscribed": true|false, "properties": { "<key>": "<value>" } }
-All fields optional. Values can use { "var": "event.<field>" } for dynamic data.
+All fields optional. Values can use { "var": "event.<field>" }, { "var": "contact.<field>" } or { "var": "wait_events.<event>.<field>" } for dynamic data. Other prefixes are rejected.
 Uses "next".
 
 ### contact_delete — remove the contact from the audience

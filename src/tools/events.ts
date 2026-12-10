@@ -16,7 +16,7 @@ const SEND_EVENT_TOOL = {
 **Important:**
 - The event name must match the trigger event name in an automation for it to fire.
 - Identify the contact by either contactId OR email, not both.
-- The payload is optional and can contain any key-value data that the automation steps can reference via event.* variables.`,
+- The payload is optional and can contain any key-value data that the automation steps can reference with { "var": "event.<field>" } (not payload.<field>).`,
   inputSchema: {
     event: z
       .string()
@@ -38,7 +38,7 @@ const SEND_EVENT_TOOL = {
       .record(z.string(), z.unknown())
       .optional()
       .describe(
-        'Optional key-value data passed to the automation. Accessible in steps via event.* variables.',
+        'Optional key-value data passed to the automation. Steps read it with { "var": "event.<field>" }, not payload.<field>.',
       ),
     idempotencyKey: z
       .string()
