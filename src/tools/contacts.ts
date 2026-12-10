@@ -501,7 +501,7 @@ export function addContactTools(server: McpServer, resend: Resend) {
       return {
         content: [
           { type: 'text', text: 'Contact added to segment successfully.' },
-          { type: 'text', text: `Segment ID: ${response.data.id}` },
+          { type: 'text', text: `Contact ID: ${response.data.id}` },
         ],
       };
     },
@@ -534,7 +534,7 @@ export function addContactTools(server: McpServer, resend: Resend) {
       return {
         content: [
           { type: 'text', text: 'Contact removed from segment successfully.' },
-          { type: 'text', text: `Segment ID: ${response.data.id}` },
+          { type: 'text', text: `Contact ID: ${response.data.id}` },
         ],
       };
     },
