@@ -291,5 +291,8 @@ describe('variable path guidance', () => {
     );
     expect(description).toContain('{ "var": "firstName" }');
     expect(description).toContain('Other prefixes are rejected.');
+    expect(description).toContain(
+      '<event> is the event name an earlier wait_for_event step waited for',
+    );
   });
 });
