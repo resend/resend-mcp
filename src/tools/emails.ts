@@ -1005,6 +1005,13 @@ export function addEmailTools(
       if (email.attachments && email.attachments.length > 0) {
         details += `- Attachments: ${email.attachments.map((a) => `${a.filename} (${a.content_type}, ${a.size} bytes)`).join(', ')}\n`;
       }
+      const headers = email.headers;
+      if (headers && Object.keys(headers).length > 0) {
+        details += '\n--- Headers ---\n';
+        for (const [name, value] of Object.entries(headers)) {
+          details += `${name}: ${value}\n`;
+        }
+      }
       details += `\n--- Plain Text Content ---\n${email.text || '(none)'}\n`;
       if (email.html) {
         details += `\n--- HTML Content ---\n${email.html}\n`;

@@ -11,9 +11,10 @@ const send = vi.fn();
 const batchSend = vi.fn();
 const share = vi.fn();
 const metrics = vi.fn();
+const receivingGet = vi.fn();
 
 const resend = {
-  emails: { send, share, metrics },
+  emails: { send, share, metrics, receiving: { get: receivingGet } },
   batch: { send: batchSend },
 } as unknown as Resend;
 
@@ -971,5 +972,73 @@ describe('send-email local file attachments', () => {
     expect(result.isError).toBeFalsy();
     const [attachment] = send.mock.calls[0][0].attachments;
     expect(attachment.content.toString()).toBe('inline');
+  });
+});
+
+describe('get-received-email', () => {
+  const receivedEmail = {
+    object: 'email',
+    id: 'email_1',
+    from: 'sender@example.com',
+    to: ['delivered@resend.dev'],
+    cc: null,
+    bcc: null,
+    reply_to: null,
+    subject: 'hello',
+    message_id: '<msg@example.com>',
+    created_at: '2026-01-01T00:00:00.000Z',
+    html: null,
+    text: 'world',
+    raw: null,
+    attachments: [],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('includes headers in the output', async () => {
+    receivingGet.mockResolvedValue({
+      data: {
+        ...receivedEmail,
+        headers: {
+          'Authentication-Results':
+            'mx.example.com; spf=pass; dkim=pass header.d=example.com; dmarc=pass',
+          'X-Test': 'value',
+        },
+      },
+      error: null,
+    });
+
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'get-received-email',
+      arguments: { id: 'email_1' },
+    });
+
+    expect(receivingGet).toHaveBeenCalledWith('email_1');
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text).toContain('--- Headers ---');
+    expect(text).toContain(
+      'Authentication-Results: mx.example.com; spf=pass; dkim=pass header.d=example.com; dmarc=pass',
+    );
+    expect(text).toContain('X-Test: value');
+  });
+
+  it('omits the headers section when there are no headers', async () => {
+    receivingGet.mockResolvedValue({
+      data: { ...receivedEmail, headers: {} },
+      error: null,
+    });
+
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'get-received-email',
+      arguments: { id: 'email_1' },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).not.toContain('--- Headers ---');
   });
 });
