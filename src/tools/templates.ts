@@ -234,7 +234,7 @@ const REMOVE_TEMPLATE_TOOL = {
 const PUBLISH_TEMPLATE_TOOL = {
   title: 'Publish Template',
   description:
-    'Publish an email template in Resend. Templates must be published before they can be used for sending emails. Re-publishing a previously published template makes the latest changes live. Accepts a template ID, alias, or Resend dashboard URL.',
+    "Publish an email template in Resend. Templates must be published before they can be used for sending emails. Re-publishing a previously published template makes the latest changes live. Accepts a template ID, alias, or Resend dashboard URL. A live automation sends the template version that is published, so a publish that would break one is rejected: the API returns a 422 whose message counts the broken automations and names up to five of them (name and id), each with the step and what breaks. The template stays on its current version. Tell the user which automations would break and why. Then fix the template (for example add a fallback value to a new variable, or put back the from or subject) and publish again. Changing the automation's send step instead (for example mapping the new variable) needs the automation disabled first, which cancels its in-flight runs, so ask the user before doing that.",
   inputSchema: {
     id: z
       .string()
