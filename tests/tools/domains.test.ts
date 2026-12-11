@@ -6,10 +6,14 @@ import { addDomainTools } from '../../src/tools/domains.js';
 
 const forgeEnable = vi.fn();
 const domainsVerify = vi.fn();
+const domainsCreate = vi.fn();
+const domainsGetConnectLink = vi.fn();
 
 const resend = {
   domains: {
+    create: domainsCreate,
     forge: { enable: forgeEnable },
+    getConnectLink: domainsGetConnectLink,
     verify: domainsVerify,
   },
 } as unknown as Resend;
@@ -179,5 +183,98 @@ describe('verify-domain', () => {
     });
     expect(result.isError).toBe(true);
     expect(domainsVerify).not.toHaveBeenCalled();
+  });
+});
+
+describe('get-domain-connect-link', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('registers get-domain-connect-link as a read-only tool', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === 'get-domain-connect-link');
+    expect(tool?.annotations?.readOnlyHint).toBe(true);
+  });
+
+  it('returns the DNS provider and every link in order', async () => {
+    domainsGetConnectLink.mockResolvedValueOnce({
+      data: {
+        object: 'connect_link',
+        supported: true,
+        dns_provider: 'Cloudflare',
+        links: [
+          { purpose: 'mail', url: 'https://dc.example/mail' },
+          { purpose: 'tracking', url: 'https://dc.example/tracking' },
+        ],
+      },
+      error: null,
+    });
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'get-domain-connect-link',
+      arguments: { id: DOMAIN_ID },
+    });
+    expect(domainsGetConnectLink).toHaveBeenCalledWith(DOMAIN_ID);
+    const texts = (result as { content: Array<{ text: string }> }).content.map(
+      (c) => c.text,
+    );
+    expect(texts.slice(0, 2)).toEqual([
+      'DNS provider: Cloudflare',
+      '1. mail: https://dc.example/mail\n2. tracking: https://dc.example/tracking',
+    ]);
+    expect(texts[2]).toContain(
+      'Each one opens Cloudflare to approve a set of records',
+    );
+  });
+
+  it('points to the DNS records when one-click setup is not supported', async () => {
+    domainsGetConnectLink.mockResolvedValueOnce({
+      data: { object: 'connect_link', supported: false },
+      error: null,
+    });
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'get-domain-connect-link',
+      arguments: { id: DOMAIN_ID },
+    });
+    expect(textOf(result as never)).toBe(
+      "This domain's DNS provider does not support one-click setup. Display the DNS records from get-domain to the user so they can add them at their DNS provider, then use verify-domain to start verification.",
+    );
+  });
+
+  it('surfaces SDK errors', async () => {
+    domainsGetConnectLink.mockResolvedValueOnce({
+      data: null,
+      error: { name: 'not_found', message: 'Domain not found' },
+    });
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'get-domain-connect-link',
+      arguments: { id: DOMAIN_ID },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result as never)).toContain(
+      'Failed to get domain connect link',
+    );
+  });
+});
+
+describe('create-domain', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    domainsCreate.mockResolvedValue({ data: domain, error: null });
+  });
+
+  it('points to get-domain-connect-link when the agent cannot add the records', async () => {
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'create-domain',
+      arguments: { name: 'example.com' },
+    });
+    expect(textOf(result as never)).toContain(
+      'If you have no such tool, or it fails, call get-domain-connect-link with this domain ID and follow its instructions.',
+    );
   });
 });
