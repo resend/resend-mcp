@@ -84,3 +84,20 @@ describe('template empty string fields', () => {
     expect(update).toHaveBeenCalledWith('tmpl_1', { subject: '' });
   });
 });
+
+describe('publish-template guidance', () => {
+  it('explains the 422 when a publish would break a live automation', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+    const description =
+      tools.find((t) => t.name === 'publish-template')?.description ?? '';
+
+    expect(description).toContain(
+      'a publish that would break one is rejected: the API returns a 422 whose message counts the broken automations and names up to five of them (name and id)',
+    );
+    expect(description).toContain('The template stays on its current version.');
+    expect(description).toContain(
+      'needs the automation disabled first, which cancels its in-flight runs, so ask the user before doing that.',
+    );
+  });
+});

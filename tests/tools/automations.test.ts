@@ -296,3 +296,22 @@ describe('variable path guidance', () => {
     );
   });
 });
+
+describe('enable checks guidance', () => {
+  it('explains the 422 when turning an automation on', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+    const description =
+      tools.find((t) => t.name === 'update-automation')?.description ?? '';
+
+    expect(description).toContain(
+      'Turning an automation on (status "enabled" while it is "disabled" or "draining") checks each send email step against its template\'s current published version.',
+    );
+    expect(description).toContain(
+      'the API returns a 422 whose message is `Step "<key>": <message>` for each failing step',
+    );
+    expect(description).toContain(
+      'fix the template (and publish it) or the step, and turn the automation on again.',
+    );
+  });
+});
