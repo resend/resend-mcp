@@ -36,7 +36,7 @@ function formatClaimRecord(record: {
 const CREATE_DOMAIN_TOOL = {
   title: 'Create Domain',
   description:
-    "Create a new domain in Resend. Returns DNS records that must be configured with the domain's DNS provider for verification. If you have a tool that manages the domain's DNS (an MCP server, CLI or API of its DNS provider), offer to add them yourself. Otherwise, you MUST display the DNS records to the user so they can set them up.",
+    "Create a new domain in Resend. Returns DNS records that must be configured with the domain's DNS provider for verification. If you have a tool that manages the domain's DNS (an MCP server, CLI or API of its DNS provider), offer to add them yourself, without listing them. If you have no such tool, or it fails, call get-domain-connect-link and give the user its one-click links. If one-click setup is not supported or get-domain-connect-link fails, you MUST display the DNS records to the user so they can set them up.",
   inputSchema: {
     name: z.string().nonempty().describe('The domain name (e.g., example.com)'),
     region: z
@@ -115,6 +115,16 @@ const GET_DOMAIN_TOOL = {
   annotations: { readOnlyHint: true },
   description:
     'Get a domain by ID from Resend. Returns full domain details including DNS records needed for verification.',
+  inputSchema: {
+    id: z.string().nonempty().describe('Domain ID'),
+  },
+} as const;
+
+const GET_DOMAIN_CONNECT_LINK_TOOL = {
+  title: 'Get Domain Connect Link',
+  annotations: { readOnlyHint: true },
+  description:
+    "Get one-click DNS setup links for a domain. Each link opens the user's DNS provider, where they approve the records Resend needs, so they do not copy DNS records by hand. When the DNS provider does not support one-click setup, display the DNS records from get-domain instead. The links depend on the domain's capabilities and tracking subdomain, so call this tool again after changing them. After sharing the links, verify in the background without waiting for the user: call verify-domain once, then check get-domain quietly until the domain is verified, and message the user only with the final result.",
   inputSchema: {
     id: z.string().nonempty().describe('Domain ID'),
   },
@@ -307,7 +317,7 @@ export function addDomainTools(server: McpServer, resend: Resend) {
           },
           {
             type: 'text',
-            text: 'IMPORTANT: If you have a tool that manages the domain\'s DNS (an MCP server, CLI or API of its DNS provider), ask the user whether you should add the records above, and with their OK add exactly these records, as DNS-only records without a proxy or CDN in front. If an SPF record already exists at the same name, add the new mechanisms to it instead of creating a second SPF record or value. If an MX record already exists at the same name, ask before adding or replacing one. Otherwise, display the DNS records above to the user so they can configure them with their DNS provider. Once the records are added (by you, or by the user after they tell you), tell the user you will let them know once Resend confirms the domain is verified. Do not say you are starting verification. Then call verify-domain once without a scope and check get-domain about every 30 seconds, up to 10 times, until the status is "verified". Check quietly: if you can wait in the background, do it there, and do not message the user between checks or report progress on single records. Message the user only once: when the domain is verified, or, if it is still not verified after the last check, to say which records are still pending and ask them to tell you once those are in place.',
+            text: 'IMPORTANT: If you have a tool that manages the domain\'s DNS (an MCP server, CLI or API of its DNS provider), ask the user whether you should add the records for them, without listing the records, and with their OK add exactly the records above, as DNS-only records without a proxy or CDN in front. If an SPF record already exists at the same name, add the new mechanisms to it instead of creating a second SPF record or value. If an MX record already exists at the same name, ask before adding or replacing one. If you have no such tool, or it fails, call get-domain-connect-link with this domain ID and follow its instructions. If one-click setup is not supported or get-domain-connect-link fails, display the DNS records above to the user so they can configure them with their DNS provider. Once the records are added (by you, or by the user after they tell you), tell the user you will let them know once Resend confirms the domain is verified. Do not say you are starting verification. Then call verify-domain once without a scope and check get-domain about every 30 seconds, up to 10 times, until the status is "verified". Check quietly: if you can wait in the background, do it there, and do not message the user between checks or report progress on single records. Message the user only once: when the domain is verified, or, if it is still not verified after the last check, to say which records are still pending and ask them to tell you once those are in place.',
           },
         ],
       };
@@ -395,6 +405,50 @@ export function addDomainTools(server: McpServer, resend: Resend) {
       ],
     };
   });
+
+  server.registerTool(
+    'get-domain-connect-link',
+    GET_DOMAIN_CONNECT_LINK_TOOL,
+    async ({ id }) => {
+      const response = await resend.domains.getConnectLink(id);
+
+      if (response.error) {
+        throw new Error(
+          `Failed to get domain connect link: ${JSON.stringify(response.error)}`,
+        );
+      }
+
+      const connectLink = response.data;
+      if (!connectLink.supported) {
+        return {
+          content: [
+            {
+              type: 'text',
+              text: "This domain's DNS provider does not support one-click setup. Display the DNS records from get-domain to the user so they can add them at their DNS provider, then use verify-domain to start verification.",
+            },
+          ],
+        };
+      }
+
+      return {
+        content: [
+          { type: 'text', text: `DNS provider: ${connectLink.dns_provider}` },
+          {
+            type: 'text',
+            text: connectLink.links
+              .map(
+                (link, index) => `${index + 1}. ${link.purpose}: ${link.url}`,
+              )
+              .join('\n'),
+          },
+          {
+            type: 'text',
+            text: `IMPORTANT: Give the user every link above, in order, exactly as returned. Each one opens ${connectLink.dns_provider} to approve a set of records, and the domain needs all of them. Tell the user you will let them know once Resend confirms the domain is verified. Do not say you are starting verification. Then, without waiting for the user, call verify-domain once without a scope and check get-domain about every 30 seconds, up to 10 times, until the status is "verified". Check quietly: if you can wait in the background, do it there, and do not message the user between checks or report progress on single records. Message the user only once: when the domain is verified, or, if it is still not verified after the last check, to ask them to tell you once they approved every link.`,
+          },
+        ],
+      };
+    },
+  );
 
   server.registerTool(
     'update-domain',
