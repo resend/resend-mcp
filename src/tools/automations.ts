@@ -169,7 +169,7 @@ const UPDATE_AUTOMATION_TOOL = {
 
 **Important:**
 - To disable/stop an automation, set status to "disabled". No new runs start, and each run in progress is cancelled when it reaches its next step.
-- Turning an automation on (status "enabled" while it is "disabled" or "draining") checks each send email step against its template's current published version. If a step fails, the API returns a 422 whose message is \`Step "<key>": <message>\` for the first failing step, and the automation keeps its current status. Tell the user which step fails and why, then fix the template (and publish it) or the step, and turn the automation on again. Another failing step may show up then.
+- Turning an automation on (status "enabled" while it is "disabled" or "draining") checks each send email step against its template's current published version. If a step fails, the API returns a 422 whose message names the first failing step, as \`Step "<key>": <message>\`, and the automation keeps its current status. Tell the user which step fails and why, fix the template (and publish it) or the step, and turn the automation on again. Repeat until it turns on, because each attempt reports only one step.
 - When updating the workflow, provide the complete new workflow — it replaces the existing one.
 - Use get-automation first to see the current workflow before making changes.
 
