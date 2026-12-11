@@ -308,7 +308,7 @@ describe('enable checks guidance', () => {
       'Turning an automation on (status "enabled" while it is "disabled" or "draining") checks each send email step against its template\'s current published version.',
     );
     expect(description).toContain(
-      'the API returns a 422 whose message is `Step "<key>": <message>` for each failing step',
+      'the API returns a 422 whose message is `Step "<key>": <message>` for the first failing step',
     );
     expect(description).toContain(
       'fix the template (and publish it) or the step, and turn the automation on again.',
