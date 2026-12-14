@@ -204,8 +204,8 @@ importers:
         specifier: 1.2.8
         version: 1.2.8
       resend:
-        specifier: 6.42.0
-        version: 6.42.0
+        specifier: 6.44.0
+        version: 6.44.0
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -889,8 +889,8 @@ packages:
     resolution: {integrity: sha512-K5zQjDllxWkf7Z5xJdV0/B0WTNqx6vxG70zJE4N0kBs4LovmEYWJzQGxC9bS9RAKu3bgM40lrd5zoLJ12MQ5BA==}
     engines: {node: '>= 0.10'}
 
-  resend@6.42.0:
-    resolution: {integrity: sha512-MYvFgBHSIIyRcPzHGGenvSsGlwmhU24bYwgipz/SKeOBLIiTWeTojxtFWxev83rKE6x5Zj+TDbk/cZLJDmRrzQ==}
+  resend@6.44.0:
+    resolution: {integrity: sha512-BktG4tggvUf2EL+A2xGJNOsuKz2+Y/NRV1ZlRGnAnK8Wjtdw9A9+pQVcEUWjWIiMhy1pu402fgC4PIO1VkfwLQ==}
     engines: {node: '>=20'}
     peerDependencies:
       '@react-email/render': '*'
@@ -1668,7 +1668,7 @@ snapshots:
       iconv-lite: 0.7.3
       unpipe: 1.0.0
 
-  resend@6.42.0:
+  resend@6.44.0:
     dependencies:
       postal-mime: 2.7.6
       standardwebhooks: 1.1.1
