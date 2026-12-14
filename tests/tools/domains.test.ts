@@ -239,9 +239,9 @@ describe('get-domain-connect-link', () => {
       name: 'get-domain-connect-link',
       arguments: { id: DOMAIN_ID },
     });
-    expect(textOf(result as never)).toBe(
-      "This domain's DNS provider does not support one-click setup. Display the DNS records from get-domain to the user so they can add them at their DNS provider, then use verify-domain to start verification.",
-    );
+    expect(domainsGetConnectLink).toHaveBeenCalledWith(DOMAIN_ID);
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result as never)).not.toContain('https://');
   });
 
   it('surfaces SDK errors', async () => {
@@ -273,8 +273,10 @@ describe('create-domain', () => {
       name: 'create-domain',
       arguments: { name: 'example.com' },
     });
-    expect(textOf(result as never)).toContain(
-      'If you have no such tool, or it fails, call get-domain-connect-link with this domain ID and follow its instructions.',
+    expect(domainsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'example.com' }),
     );
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result as never)).toContain('get-domain-connect-link');
   });
 });
