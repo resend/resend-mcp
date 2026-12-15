@@ -351,6 +351,80 @@ const server = await runHttp({}, 3000, { allowedHosts: ['mcp.example.com'] });
 Via the CLI this maps to `--host` / `--allowed-hosts` (or `MCP_HOST` /
 `MCP_ALLOWED_HOSTS`).
 
+### Docker
+
+You can also run the local server in a container. Build the image from a clone of this repository:
+
+```bash
+git clone https://github.com/resend/resend-mcp.git
+cd resend-mcp
+docker build -t resend-mcp .
+```
+
+Any [options](#options) you add after the image name are passed to the server, and environment variables can be set with `-e`.
+
+#### Stdio
+
+Run the container with `-i` so the MCP client can talk to the server over stdin and stdout. Don't add `-t`, because a terminal mangles the messages.
+
+```bash
+docker run --rm -i -e RESEND_API_KEY=re_xxxxxxxxx resend-mcp
+```
+
+To add it to Claude Code, pass the key to the `docker` process and forward it into the container with `-e RESEND_API_KEY`:
+
+```bash
+claude mcp add resend -e RESEND_API_KEY=re_xxxxxxxxx -- docker run --rm -i -e RESEND_API_KEY resend-mcp
+```
+
+For clients configured with JSON, such as Cursor or Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "resend": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "-e", "RESEND_API_KEY", "resend-mcp"],
+      "env": {
+        "RESEND_API_KEY": "re_xxxxxxxxx"
+      }
+    }
+  }
+}
+```
+
+#### HTTP
+
+Start the server with `--http` and publish its port. Binding the published port to `127.0.0.1` keeps it reachable only from your machine:
+
+```bash
+docker run --rm -p 127.0.0.1:3000:3000 resend-mcp --http --port 3000
+```
+
+Connect your client to `http://127.0.0.1:3000/mcp` with your API key as a Bearer token, the same as the [HTTP transport](#http-transport) examples:
+
+```bash
+claude mcp add resend --transport http http://127.0.0.1:3000/mcp --header "Authorization: Bearer re_xxxxxxxxx"
+```
+
+The server accepts requests for `localhost` and `127.0.0.1` by default. If clients reach the container through another hostname, such as behind a reverse proxy, list the hostnames with `--allowed-hosts`:
+
+```bash
+docker run --rm -p 3000:3000 resend-mcp --http --port 3000 --allowed-hosts mcp.example.com
+```
+
+#### Local files
+
+The container can't see files on your machine. To send attachments or import contacts from local files, mount a directory and allow it with `--allowed-file-dirs`, then refer to files by their path inside the container:
+
+```bash
+docker run --rm -i -e RESEND_API_KEY=re_xxxxxxxxx \
+  -v "$PWD/attachments:/data:ro" \
+  resend-mcp --allowed-file-dirs /data
+```
+
+With this mount, `./attachments/invoice.pdf` on your machine is `/data/invoice.pdf` to the server.
+
 ### Options
 
 You can pass additional arguments to configure the local server:
