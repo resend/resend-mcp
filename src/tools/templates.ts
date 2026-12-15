@@ -42,7 +42,11 @@ const CREATE_TEMPLATE_TOOL = {
 - **compose-template** (recommended): Sets TipTap content that the user can visually edit in the Resend dashboard. Use this when the user wants to collaborate on or refine the template in the editor.
 - **update-template with html/text**: Sets static HTML/text content. Use this only when the user explicitly wants to set raw HTML. Switching between compose and html/text modes is lossy — some content or formatting may be lost. Ask the user before switching.`,
   inputSchema: {
-    name: z.string().nonempty().describe('The name of the template.'),
+    name: z
+      .string()
+      .nonempty()
+      .max(50)
+      .describe('The name of the template (max 50 characters).'),
     html: z
       .string()
       .nonempty()
@@ -172,7 +176,11 @@ const COMPOSE_TEMPLATE_TOOL = {
       .string()
       .optional()
       .describe('Update the default email subject.'),
-    name: z.string().optional().describe('Update the template name.'),
+    name: z
+      .string()
+      .max(50)
+      .optional()
+      .describe('Update the template name (max 50 characters).'),
   },
 } as const;
 
@@ -190,7 +198,11 @@ const UPDATE_TEMPLATE_TOOL = {
       .describe(
         'The template ID, alias, or Resend dashboard URL (e.g. https://resend.com/templates/<id>)',
       ),
-    name: z.string().optional().describe('New name for the template.'),
+    name: z
+      .string()
+      .max(50)
+      .optional()
+      .describe('New name for the template (max 50 characters).'),
     html: z
       .string()
       .optional()

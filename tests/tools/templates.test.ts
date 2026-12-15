@@ -85,6 +85,81 @@ describe('template empty string fields', () => {
   });
 });
 
+describe('template name length', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    create.mockResolvedValue({
+      data: { id: 'tmpl_1' },
+      error: null,
+    });
+    update.mockResolvedValue({
+      data: { id: 'tmpl_1' },
+      error: null,
+    });
+  });
+
+  it('advertises maxLength 50 for name', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+
+    for (const toolName of [
+      'create-template',
+      'update-template',
+      'compose-template',
+    ]) {
+      const tool = tools.find((t) => t.name === toolName);
+      expect(tool?.inputSchema.properties?.name).toMatchObject({
+        maxLength: 50,
+      });
+    }
+  });
+
+  it('rejects a create-template name longer than 50 characters', async () => {
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'create-template',
+      arguments: {
+        name: 'a'.repeat(51),
+        html: '<p>Hello</p>',
+      },
+    });
+
+    expect(result.isError).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('accepts a create-template name of exactly 50 characters', async () => {
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'create-template',
+      arguments: {
+        name: 'a'.repeat(50),
+        html: '<p>Hello</p>',
+      },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(create).toHaveBeenCalledWith({
+      name: 'a'.repeat(50),
+      html: '<p>Hello</p>',
+    });
+  });
+
+  it('rejects an update-template name longer than 50 characters', async () => {
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'update-template',
+      arguments: {
+        id: 'tmpl_1',
+        name: 'a'.repeat(51),
+      },
+    });
+
+    expect(result.isError).toBeTruthy();
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
 describe('publish-template guidance', () => {
   it('explains the 422 when a publish would break a live automation', async () => {
     const client = await makeClient();
