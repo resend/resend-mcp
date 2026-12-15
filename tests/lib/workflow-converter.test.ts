@@ -1,3 +1,4 @@
+import type { AutomationStepType } from 'resend';
 import { describe, expect, it } from 'vitest';
 import {
   sdkResponseToWorkflow,
@@ -519,5 +520,60 @@ describe('round-trip', () => {
     );
 
     expect(roundTripped).toEqual(original);
+  });
+});
+
+describe('skip_repeats', () => {
+  const skipRepeats = 'skip_repeats' as unknown as AutomationStepType;
+
+  it.each([
+    { skip: 'always' },
+    { skip: 'for', duration: '30 days' },
+  ])('sends config %o as a linear step', (config) => {
+    const { steps, connections } = workflowToSdkOptions({
+      steps: [
+        {
+          key: 'trigger',
+          type: 'trigger',
+          config: { eventName: 'user.created' },
+          next: 'once',
+        },
+        { key: 'once', type: skipRepeats, config, next: 'welcome' },
+        {
+          key: 'welcome',
+          type: 'send_email',
+          config: { template: { id: 'tmpl_123' } },
+          next: null,
+        },
+      ],
+    });
+
+    expect(steps[1]).toEqual({ key: 'once', type: 'skip_repeats', config });
+    expect(connections).toEqual([
+      { from: 'trigger', to: 'once' },
+      { from: 'once', to: 'welcome' },
+    ]);
+  });
+
+  it('reads the API response config and default connection', () => {
+    const workflow = sdkResponseToWorkflow(
+      [
+        {
+          key: 'once',
+          type: skipRepeats,
+          config: { skip: 'for', duration: '7 days' },
+        },
+      ],
+      [{ from: 'once', to: 'welcome', type: 'default' }],
+    );
+
+    expect(workflow.steps).toEqual([
+      {
+        key: 'once',
+        type: 'skip_repeats',
+        config: { skip: 'for', duration: '7 days' },
+        next: 'welcome',
+      },
+    ]);
   });
 });

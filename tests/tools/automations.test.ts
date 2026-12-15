@@ -315,3 +315,39 @@ describe('enable checks guidance', () => {
     );
   });
 });
+
+describe('skip_repeats guidance', () => {
+  it('documents the step and its config shapes', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+
+    for (const name of ['create-automation', 'update-automation']) {
+      const tool = tools.find((t) => t.name === name);
+      const description = tool?.description ?? '';
+      expect(description).toContain('### skip_repeats');
+      expect(description).toContain('{ "skip": "always" }');
+      expect(description).toContain(
+        '{ "skip": "for", "duration": "<human-readable>" }',
+      );
+      expect(description).toContain('between 1 hour and 90 days');
+      expect(description).toContain('180 days');
+      expect(JSON.stringify(tool?.inputSchema)).toContain(
+        'add_to_segment, skip_repeats.',
+      );
+    }
+  });
+
+  it('lists skip_repeats as a run skip reason', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+    const description =
+      tools.find((t) => t.name === 'get-automation-runs')?.description ?? '';
+
+    expect(description).toContain(
+      'missing_variable, contact_deleted or skip_repeats',
+    );
+    expect(description).toContain(
+      '- skip_repeats: skip_repeats, which ends the run as skipped. The output has blocking_run_id',
+    );
+  });
+});
