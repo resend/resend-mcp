@@ -62,7 +62,7 @@ config: exactly one of these shapes, no other fields:
   { "skip": "always" }: let the contact through once. A later run that reaches this step for the same contact stops here. The block lasts until the contact stops reaching the step for 180 days (each blocked arrival renews it).
   { "skip": "for", "duration": "<human-readable>" }: let the contact through once per window. Same duration format as delay, between 1 hour and 90 days, e.g. "7 days".
 Example: { "key": "once", "type": "skip_repeats", "config": { "skip": "for", "duration": "30 days" }, "next": "send_email_1" }
-A run stopped here ends as skipped. Not every team has this step yet: if the API returns a 422 saying the skip_repeats step type is not available for this team, tell the user and build the workflow without it.
+A run stopped here ends as skipped.
 Uses "next".
 
 ## Rules
