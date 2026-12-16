@@ -57,6 +57,14 @@ Uses "next".
 config: { "segmentId": "<segment_id>" }
 Uses "next".
 
+### skip_repeats — let each contact through only once
+config: exactly one of these shapes, no other fields:
+  { "skip": "always" }: let the contact through once. A later run that reaches this step for the same contact stops here. The block lasts until the contact stops reaching the step for 180 days (each blocked arrival renews it).
+  { "skip": "for", "duration": "<human-readable>" }: let the contact through once per window. Same duration format as delay, between 1 hour and 90 days, e.g. "7 days".
+Example: { "key": "once", "type": "skip_repeats", "config": { "skip": "for", "duration": "30 days" }, "next": "send_email_1" }
+A run stopped here ends as skipped.
+Uses "next".
+
 ## Rules
 1. Every step must be reachable from the trigger via next/branches.
 2. Terminal steps have "next": null (or null branch values).
@@ -104,7 +112,7 @@ const workflowSchema = z
           type: z
             .string()
             .describe(
-              'Step type: trigger, send_email, delay, condition, wait_for_event, contact_update, contact_delete, add_to_segment.',
+              'Step type: trigger, send_email, delay, condition, wait_for_event, contact_update, contact_delete, add_to_segment, skip_repeats.',
             ),
           config: z
             .record(z.string(), z.unknown())
@@ -285,7 +293,7 @@ const GET_AUTOMATION_RUNS_TOOL = {
 
 **Modes:**
 - With \`runId\`: Returns detailed run info with step-by-step execution status, outputs, and errors. Failed and skipped runs include the reason they ended.
-- Without \`runId\`: Lists runs for the automation with optional status filter. Failed and skipped runs include the reason they ended (for example missing_variable or contact_deleted).
+- Without \`runId\`: Lists runs for the automation with optional status filter. Failed and skipped runs include the reason they ended (for example missing_variable, contact_deleted or skip_repeats).
 
 **When to use:**
 - User wants to see if an automation is working
@@ -298,7 +306,7 @@ const GET_AUTOMATION_RUNS_TOOL = {
 - completed: every step on the run's path finished
 - failed: a step hit an error it could not recover from. Something needs fixing
 - cancelled: stopped on purpose, not by an error. Someone cancelled the run, stopped the automation and its runs, or disabled or deleted the automation while the run was in progress
-- skipped: ended on its own because it could no longer continue. Not an error, nothing to fix, and it cannot be cancelled. The step it ended at has the reason, for example contact_deleted when the run's contact was deleted while the run was in progress
+- skipped: ended on its own because it could no longer continue. Not an error, nothing to fix, and it cannot be cancelled. The step it ended at has the reason, for example contact_deleted when the run's contact was deleted while the run was in progress, or skip_repeats when a skip_repeats step stopped a contact that already went through it
 
 Every run is for one contact, the one named in the event that triggered it. A run cannot go on without it.
 For cancelled and skipped runs, steps that already finished stay finished and emails already sent are not recalled.
@@ -307,6 +315,7 @@ For cancelled and skipped runs, steps that already finished stay finished and em
 When a skipped step has output.reason, it says why it was skipped:
 - send_email: contact_unsubscribed, contact_opted_out_of_topic or recipient_suppressed
 - any step: contact_deleted, which ends the run as skipped
+- skip_repeats: skip_repeats, which ends the run as skipped. The output has blocking_run_id, the earlier run that let the contact through, and usually contact_id
 Steps skipped because the run was cancelled or the automation was stopped have no output.
 With recipient_suppressed the email was still created but not delivered: the output has its email_id, it shows as suppressed in the email logs, and the run can still be completed.
 A completed send_email step means Resend accepted the email, not that it was delivered.`,
