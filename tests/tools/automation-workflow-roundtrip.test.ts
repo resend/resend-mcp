@@ -74,6 +74,11 @@ const steps: AutomationResponseStep[] = [
     type: 'add_to_segment',
     config: { segment_id: 'seg_1' },
   },
+  {
+    key: 'once',
+    type: 'skip_repeats',
+    config: { skip: 'for', duration: '7 days' },
+  },
   { key: 'delete', type: 'contact_delete', config: {} },
 ];
 
@@ -85,6 +90,7 @@ const connections: AutomationResponseConnection[] = [
   { from: 'email', to: 'wait', type: 'default' },
   { from: 'wait', to: 'contact', type: 'event_received' },
   { from: 'wait', to: 'segment', type: 'timeout' },
+  { from: 'segment', to: 'once', type: 'default' },
 ];
 
 const automation: GetAutomationResponseSuccess = {

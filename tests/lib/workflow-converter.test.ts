@@ -1,4 +1,3 @@
-import type { AutomationStepType } from 'resend';
 import { describe, expect, it } from 'vitest';
 import {
   sdkResponseToWorkflow,
@@ -524,8 +523,6 @@ describe('round-trip', () => {
 });
 
 describe('skip_repeats', () => {
-  const skipRepeats = 'skip_repeats' as unknown as AutomationStepType;
-
   it.each([
     { skip: 'always' },
     { skip: 'for', duration: '30 days' },
@@ -538,7 +535,7 @@ describe('skip_repeats', () => {
           config: { eventName: 'user.created' },
           next: 'once',
         },
-        { key: 'once', type: skipRepeats, config, next: 'welcome' },
+        { key: 'once', type: 'skip_repeats', config, next: 'welcome' },
         {
           key: 'welcome',
           type: 'send_email',
@@ -560,7 +557,7 @@ describe('skip_repeats', () => {
       [
         {
           key: 'once',
-          type: skipRepeats,
+          type: 'skip_repeats',
           config: { skip: 'for', duration: '7 days' },
         },
       ],

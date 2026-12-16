@@ -48,6 +48,7 @@ const RESPONSE_CONFIG_FIELDS = {
   contact_update: { first_name: 'firstName', last_name: 'lastName' },
   contact_delete: {},
   add_to_segment: { segment_id: 'segmentId' },
+  skip_repeats: {},
 } as const satisfies Record<AutomationStepType, Record<string, string>>;
 
 function hasBranches(step: WorkflowStep): step is BranchingStep {
