@@ -377,6 +377,32 @@ const CANCEL_AUTOMATION_RUN_TOOL = {
   },
 } as const;
 
+const RETRY_AUTOMATION_RUN_TOOL = {
+  title: 'Retry Automation Run',
+  annotations: {
+    readOnlyHint: false,
+    openWorldHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+  },
+  description:
+    "Retry one automation run. Two kinds of run can be retried: a run with status quota_exceeded, which resumes the same run from the step where it stopped, and a run with status failed that failed on Resend's side, which starts a new run and returns its ID. Use get-automation-runs with the returned ID to follow it. Fails if the run failed because of the step configuration or the contact, already sent an email, failed more than 30 days ago, was already retried, its trigger changed since it ran, it is still running, it completed, was cancelled or skipped, it is a test run, or the automation is disabled. Fails with run_quota_exceeded if the account is still over its automation run quota. Before using this tool, confirm with the user that they want to retry this run, referencing the automation NAME and the run ID, because the contact may get emails from the retried run.",
+  inputSchema: {
+    automationId: z
+      .string()
+      .nonempty()
+      .describe(
+        'The automation ID or Resend dashboard URL (e.g. https://resend.com/automations/<id>)',
+      ),
+    runId: z
+      .string()
+      .nonempty()
+      .describe(
+        'The ID of the run to retry. Find it with get-automation-runs, status "failed" or "quota_exceeded".',
+      ),
+  },
+} as const;
+
 export function addAutomationTools(server: McpServer, resend: Resend) {
   server.registerTool(
     'create-automation',
@@ -740,6 +766,38 @@ export function addAutomationTools(server: McpServer, resend: Resend) {
       return {
         content: [
           { type: 'text', text: 'Automation run cancelled.' },
+          { type: 'text', text: `Run ID: ${response.data.id}` },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    'retry-automation-run',
+    RETRY_AUTOMATION_RUN_TOOL,
+    async ({ automationId: rawAutomationId, runId }) => {
+      const automationId = extractIdFromUrl(rawAutomationId, 'automations');
+      const response = await resend.automations.runs.retry({
+        automationId,
+        runId,
+      });
+
+      if (response.error) {
+        throw new Error(
+          `Failed to retry automation run: ${JSON.stringify(response.error)}`,
+        );
+      }
+
+      const isNewRun = response.data.id !== runId;
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: isNewRun
+              ? 'Automation run retried as a new run.'
+              : 'Automation run resumed.',
+          },
           { type: 'text', text: `Run ID: ${response.data.id}` },
         ],
       };
