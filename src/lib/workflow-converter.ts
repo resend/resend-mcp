@@ -10,16 +10,18 @@ import type {
 // Steps use SDK types directly. The only abstraction is `next`/`branches`
 // instead of a separate connections array — easier for LLMs to construct.
 
+type WorkflowStepType = AutomationStepType | 'topic_update';
+
 interface LinearStep {
   key: string;
-  type: AutomationStepType;
+  type: WorkflowStepType;
   config: Record<string, unknown>;
   next: string | null;
 }
 
 interface BranchingStep {
   key: string;
-  type: AutomationStepType;
+  type: WorkflowStepType;
   config: Record<string, unknown>;
   branches: Record<string, string | null>;
 }
@@ -49,7 +51,8 @@ const RESPONSE_CONFIG_FIELDS = {
   contact_delete: {},
   add_to_segment: { segment_id: 'segmentId' },
   skip_repeats: {},
-} as const satisfies Record<AutomationStepType, Record<string, string>>;
+  topic_update: { topic_id: 'topicId' },
+} as const satisfies Record<WorkflowStepType, Record<string, string>>;
 
 function hasBranches(step: WorkflowStep): step is BranchingStep {
   return 'branches' in step;
@@ -121,8 +124,14 @@ export function workflowToSdkOptions(workflow: WorkflowDefinition): {
 
 // -- SDK response → Workflow (reconstruct next/branches from connections) --
 
+type TopicUpdateResponseStep = {
+  key: string;
+  type: 'topic_update';
+  config: Record<string, unknown>;
+};
+
 export function sdkResponseToWorkflow(
-  responseSteps: AutomationResponseStep[],
+  responseSteps: readonly (AutomationResponseStep | TopicUpdateResponseStep)[],
   responseConnections: AutomationResponseConnection[],
 ): WorkflowDefinition {
   // Index connections by source step key
