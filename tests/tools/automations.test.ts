@@ -213,7 +213,7 @@ describe('retry-automation-run', () => {
     const text = (result.content as Array<{ type: string; text: string }>)
       .map((c) => c.text)
       .join('\n');
-    expect(text).toContain('Automation run resumed.');
+    expect(text).toContain('Automation run will resume under the same run ID.');
     expect(text).toContain('Run ID: run_1');
   });
 
@@ -236,6 +236,25 @@ describe('retry-automation-run', () => {
     expect(JSON.stringify(result.content)).toContain(
       'This run was already retried.',
     );
+  });
+  it('reports a plan still over its automation run limit as an error', async () => {
+    retry.mockResolvedValue({
+      data: null,
+      error: {
+        name: 'run_quota_exceeded',
+        statusCode: 429,
+        message: "You have reached your plan's automation run limit.",
+      },
+    });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'retry-automation-run',
+      arguments: { automationId: 'aut_1', runId: 'run_1' },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain('run_quota_exceeded');
   });
 });
 
