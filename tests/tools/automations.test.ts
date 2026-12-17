@@ -11,8 +11,10 @@ const cancel = vi.fn();
 const retry = vi.fn();
 const listRuns = vi.fn();
 const getRun = vi.fn();
+const post = vi.fn();
 
 const resend = {
+  post,
   automations: {
     create,
     get,
@@ -113,6 +115,50 @@ describe('automation preview URLs', () => {
     expect(text).toContain(
       'Preview: https://resend.com/automations/aut_2/editor',
     );
+  });
+});
+
+describe('stop-automation', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('cancels runs in progress when drain is omitted', async () => {
+    post.mockResolvedValue({
+      data: { object: 'automation', id: 'aut_1', status: 'disabled' },
+      error: null,
+    });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'stop-automation',
+      arguments: { id: 'https://resend.com/automations/aut_1' },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(post).toHaveBeenCalledWith('/automations/aut_1/stop', {
+      drain: false,
+    });
+    expect(JSON.stringify(result.content)).toContain('were cancelled');
+  });
+
+  it('lets runs in progress finish when drain is true', async () => {
+    post.mockResolvedValue({
+      data: { object: 'automation', id: 'aut_1', status: 'draining' },
+      error: null,
+    });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'stop-automation',
+      arguments: { id: 'aut_1', drain: true },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(post).toHaveBeenCalledWith('/automations/aut_1/stop', {
+      drain: true,
+    });
+    expect(JSON.stringify(result.content)).toContain('Status: draining');
   });
 });
 

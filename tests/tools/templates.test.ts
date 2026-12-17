@@ -172,7 +172,7 @@ describe('publish-template guidance', () => {
     );
     expect(description).toContain('The template stays on its current version.');
     expect(description).toContain(
-      'needs the automation disabled first, which cancels its in-flight runs, so ask the user before doing that.',
+      'needs the automation stopped first with stop-automation, so ask the user before doing that, and whether its runs in progress should finish or be cancelled.',
     );
   });
 });
