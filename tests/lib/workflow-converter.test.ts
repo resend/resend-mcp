@@ -427,6 +427,11 @@ describe('API response configuration', () => {
       config: { segment_id: 'seg_1' },
       expected: { segmentId: 'seg_1' },
     },
+    {
+      type: 'skip_repeats' as const,
+      config: { skip: 'for', duration: '7 days' },
+      expected: { skip: 'for', duration: '7 days' },
+    },
   ];
 
   for (const { type, config, expected } of cases) {

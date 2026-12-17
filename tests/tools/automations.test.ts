@@ -8,6 +8,7 @@ const create = vi.fn();
 const get = vi.fn();
 const duplicate = vi.fn();
 const cancel = vi.fn();
+const retry = vi.fn();
 const listRuns = vi.fn();
 const getRun = vi.fn();
 
@@ -16,7 +17,7 @@ const resend = {
     create,
     get,
     duplicate,
-    runs: { cancel, list: listRuns, get: getRun },
+    runs: { cancel, retry, list: listRuns, get: getRun },
   },
 } as unknown as Resend;
 
@@ -161,6 +162,99 @@ describe('cancel-automation-run', () => {
     expect(JSON.stringify(result.content)).toContain(
       'This run has already finished.',
     );
+  });
+});
+
+describe('retry-automation-run', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('retries a failed run of the automation a dashboard URL points to and returns the new run ID', async () => {
+    retry.mockResolvedValue({
+      data: { object: 'automation_run', id: 'run_2' },
+      error: null,
+    });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'retry-automation-run',
+      arguments: {
+        automationId: 'https://resend.com/automations/aut_1',
+        runId: 'run_1',
+      },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(retry).toHaveBeenCalledWith({
+      automationId: 'aut_1',
+      runId: 'run_1',
+    });
+    const text = (result.content as Array<{ type: string; text: string }>)
+      .map((c) => c.text)
+      .join('\n');
+    expect(text).toContain('Automation run retried as a new run.');
+    expect(text).toContain('Run ID: run_2');
+  });
+
+  it('resumes an over-quota run under the same run ID', async () => {
+    retry.mockResolvedValue({
+      data: { object: 'automation_run', id: 'run_1' },
+      error: null,
+    });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'retry-automation-run',
+      arguments: { automationId: 'aut_1', runId: 'run_1' },
+    });
+
+    expect(result.isError).toBeFalsy();
+    const text = (result.content as Array<{ type: string; text: string }>)
+      .map((c) => c.text)
+      .join('\n');
+    expect(text).toContain('Automation run will resume under the same run ID.');
+    expect(text).toContain('Run ID: run_1');
+  });
+
+  it('reports a run that cannot be retried as an error', async () => {
+    retry.mockResolvedValue({
+      data: null,
+      error: {
+        name: 'validation_error',
+        message: 'This run was already retried.',
+      },
+    });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'retry-automation-run',
+      arguments: { automationId: 'aut_1', runId: 'run_1' },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain(
+      'This run was already retried.',
+    );
+  });
+  it('reports a plan still over its automation run limit as an error', async () => {
+    retry.mockResolvedValue({
+      data: null,
+      error: {
+        name: 'run_quota_exceeded',
+        statusCode: 429,
+        message: "You have reached your plan's automation run limit.",
+      },
+    });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'retry-automation-run',
+      arguments: { automationId: 'aut_1', runId: 'run_1' },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain('run_quota_exceeded');
   });
 });
 
