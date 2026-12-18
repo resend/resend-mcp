@@ -172,7 +172,7 @@ describe('publish-template guidance', () => {
     );
     expect(description).toContain('The template stays on its current version.');
     expect(description).toContain(
-      'needs the automation stopped first with stop-automation, so ask the user before doing that, and whether its runs in progress should finish or be cancelled.',
+      'needs the automation stopped first with stop-automation. While it drains (drain: true), its runs in progress still send the published template, so the publish stays blocked until they finish. Stopping with drain: false cancels them and clears the block right away. Ask the user before stopping it, and which of the two they want.',
     );
   });
 });
