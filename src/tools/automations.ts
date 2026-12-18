@@ -365,7 +365,7 @@ const STOP_AUTOMATION_TOOL = {
 
 **Two ways to stop:**
 - \`drain: false\` (default): the automation becomes \`disabled\` right away. Runs in progress and runs held at the plan's automation run limit (status quota_exceeded) are cancelled, so their contacts get no further emails from them. This can't be undone.
-- \`drain: true\`: the automation starts no new runs, and the runs in progress finish and send their remaining emails. The returned status is \`draining\` while runs are still in progress, and the automation becomes \`disabled\` on its own once they finish. If no run is in progress, the status is \`disabled\` right away.
+- \`drain: true\`: the automation starts no new runs, and the runs in progress finish and send their remaining emails. Runs held at the plan's automation run limit (status quota_exceeded) are still cancelled. The returned status is \`draining\` while runs are still in progress, and the automation becomes \`disabled\` on its own once they finish. If no run is in progress, the status is \`disabled\` right away.
 
 To turn the automation back on, use update-automation with status "enabled".`,
   inputSchema: {
@@ -379,7 +379,7 @@ To turn the automation back on, use update-automation with status "enabled".`,
       .boolean()
       .optional()
       .describe(
-        'true lets the runs in progress finish (status "draining" until they do). false or omitted cancels them and disables the automation right away. Ask the user which they want.',
+        'true lets the runs in progress finish (status "draining" until they do), but runs held at the plan\'s automation run limit (status quota_exceeded) are still cancelled. false or omitted cancels them and disables the automation right away. Ask the user which they want.',
       ),
   },
 } as const;
@@ -800,10 +800,10 @@ export function addAutomationTools(server: McpServer, resend: Resend) {
       let outcome: string;
       if (response.data.status === 'draining') {
         outcome =
-          'The automation is draining. It starts no new runs, the runs in progress finish, and it becomes disabled once they do.';
+          'The automation is draining. It starts no new runs, the runs in progress finish, and it becomes disabled once they do. Runs held at the automation run limit, if any, were cancelled.';
       } else if (drain) {
         outcome =
-          'The automation is now disabled. No run was in progress, so none had to finish.';
+          'The automation is now disabled. No run was in progress. Runs held at the automation run limit, if any, were cancelled.';
       } else {
         outcome =
           'The automation is now disabled. Its runs in progress and runs held at the automation run limit were cancelled.';
