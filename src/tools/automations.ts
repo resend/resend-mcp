@@ -152,7 +152,7 @@ ${WORKFLOW_GUIDANCE}`,
       .enum(['enabled', 'disabled'])
       .optional()
       .describe(
-        'Initial status. Default: disabled. Use "enabled" to activate immediately.',
+        'Initial status. Default: disabled (enable it later with update-automation). Use "enabled" to publish the workflow and turn the automation on right away.',
       ),
     workflow: workflowSchema,
   },
@@ -164,13 +164,15 @@ const UPDATE_AUTOMATION_TOOL = {
 
 **When to use:**
 - User wants to rename an automation
-- User wants to turn an automation on (status: "enabled"). To stop one, use stop-automation
+- User wants to turn an automation on (status: "enabled" publishes its latest workflow and turns it on). To stop one, use stop-automation
 - User wants to modify the workflow steps
 
 **Important:**
 - To stop an automation, use stop-automation, which lets the user choose whether runs in progress finish or are cancelled. Setting status to "disabled" here also stops it, but always cancels each run in progress when it reaches its next step.
-- Turning an automation on (status "enabled" while it is "disabled" or "draining") checks each send email step against its template's current published version. If a step fails, the API returns a 422 whose message names the first failing step, as \`Step "<key>": <message>\`, and the automation keeps its current status. Tell the user which step fails and why, fix the template (and publish it) or the step, and turn the automation on again. Repeat until it turns on, because each attempt reports only one step.
-- When updating the workflow, provide the complete new workflow — it replaces the existing one.
+- To turn an automation on, set status to "enabled". If the automation is off ("disabled" or "draining"), this publishes its latest workflow (the unpublished draft, if there is one) and turns it on, so new events start runs. If it is already enabled and running a published workflow, nothing changes, and an unpublished draft stays unpublished.
+- Turning an automation on checks its workflow first. If a check fails, the API returns a 422 validation_error, nothing is published, and the automation keeps its current status. The message says what to fix: the automation has no steps to run, it has no trigger step, its trigger is not connected to a step ("Connect the trigger to at least one step."), or a step is not valid, named as \`Step "<key>": <message>\` (for example a send_email step whose template is not published). Tell the user what fails and why, fix the template (and publish it) or the workflow, and turn the automation on again. Repeat until it turns on, because each attempt reports only one problem.
+- If turning an automation on fails with a 409 resource_locked, the automation changed while it was being enabled. Try again.
+- When updating the workflow, provide the complete new workflow: it replaces the existing one, including any unpublished draft.
 - Use get-automation first to see the current workflow before making changes.
 
 ${WORKFLOW_GUIDANCE}`,
@@ -186,7 +188,7 @@ ${WORKFLOW_GUIDANCE}`,
       .enum(['enabled', 'disabled'])
       .optional()
       .describe(
-        'New status. To stop the automation, use stop-automation instead of "disabled".',
+        'New status. Use "enabled" to publish the latest workflow and turn the automation on. Fails with a validation error naming the step when a step is not valid. To stop the automation, use stop-automation instead of "disabled".',
       ),
     workflow: workflowSchema
       .optional()
@@ -240,7 +242,7 @@ const GET_AUTOMATION_TOOL = {
 const DUPLICATE_AUTOMATION_TOOL = {
   title: 'Duplicate Automation',
   description:
-    'Duplicate an existing automation by ID or Resend dashboard URL. Creates a copy with its own ID, including the steps and connections of the original. Use this when the user wants a new automation based on one they already have, instead of rebuilding the workflow from scratch. Use update-automation on the new ID to rename it or change its workflow.',
+    'Duplicate an existing automation by ID or Resend dashboard URL. Creates a copy with its own ID, including the steps and connections of the original. Use this when the user wants a new automation based on one they already have, instead of rebuilding the workflow from scratch. The copy starts disabled and does not run until it is enabled. Use update-automation on the new ID to rename it or change its workflow, then set status to "enabled" to publish it and turn it on.',
   inputSchema: {
     id: z
       .string()
