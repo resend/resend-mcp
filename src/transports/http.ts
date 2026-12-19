@@ -11,7 +11,7 @@ import {
   isInitializeRequest,
   isLegacyRequest,
 } from '@modelcontextprotocol/server';
-import { Resend } from 'resend';
+import { TimeoutResend } from '../lib/resend-client.js';
 import { createMcpServer } from '../server.js';
 import type { ServerOptions } from '../types.js';
 import { MAX_MESSAGE_BYTES } from './limits.js';
@@ -115,7 +115,7 @@ export async function runHttp(
           'Unauthorized: provide a Resend API key via Authorization: Bearer <key>',
         );
       }
-      return createMcpServer(new Resend(apiKey), serverOptions, apiKey);
+      return createMcpServer(new TimeoutResend(apiKey), serverOptions, apiKey);
     },
     { legacy: 'reject' },
   );
@@ -164,7 +164,7 @@ export async function runHttp(
         return;
       }
 
-      const resend = new Resend(apiKey);
+      const resend = new TimeoutResend(apiKey);
 
       transport = new NodeStreamableHTTPServerTransport({
         sessionIdGenerator: () => randomUUID(),

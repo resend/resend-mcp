@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import './user-agent.js';
 import 'dotenv/config';
-import { Resend } from 'resend';
 import { parseArgs, resolveConfigOrExit } from './cli/index.js';
+import { TimeoutResend } from './lib/resend-client.js';
 import { runHttp } from './transports/http.js';
 import { runStdio } from './transports/stdio.js';
 
@@ -36,6 +36,6 @@ if (config.transport === 'http') {
   }).catch(onFatal);
 } else {
   // Stdio mode: single user, API key is required at startup.
-  const resend = new Resend(config.apiKey);
+  const resend = new TimeoutResend(config.apiKey);
   runStdio(resend, serverOptions, config.apiKey).catch(onFatal);
 }
