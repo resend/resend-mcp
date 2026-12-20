@@ -24,9 +24,6 @@ export class TimeoutResend extends Resend {
     if (result.error && timeout.aborted) {
       const seconds = this.timeoutMs / 1000;
       const method = (options.method ?? 'GET').toUpperCase();
-      // A request that changes something (e.g. sending an email) may have
-      // been processed even though the response never arrived; retrying it
-      // blindly could repeat it.
       const message =
         method === 'GET'
           ? `The Resend API did not respond within ${seconds} s.`
