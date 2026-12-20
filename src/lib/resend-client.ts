@@ -14,12 +14,25 @@ export class TimeoutResend extends Resend {
 
   override async fetchRequest<T>(
     path: string,
-    options: { signal?: AbortSignal | null } = {},
+    options: { signal?: AbortSignal | null; method?: string } = {},
   ) {
     const timeout = AbortSignal.timeout(this.timeoutMs);
     const signal = options.signal
       ? AbortSignal.any([options.signal, timeout])
       : timeout;
-    return super.fetchRequest<T>(path, { ...options, signal });
+    const result = await super.fetchRequest<T>(path, { ...options, signal });
+    if (result.error && timeout.aborted) {
+      const seconds = this.timeoutMs / 1000;
+      const method = (options.method ?? 'GET').toUpperCase();
+      // A request that changes something (e.g. sending an email) may have
+      // been processed even though the response never arrived; retrying it
+      // blindly could repeat it.
+      const message =
+        method === 'GET'
+          ? `The Resend API did not respond within ${seconds} s.`
+          : `The Resend API did not respond within ${seconds} s. The request may still have been processed (for example, the email may have been sent), so check its result before retrying.`;
+      return { ...result, error: { ...result.error, message } };
+    }
+    return result;
   }
 }

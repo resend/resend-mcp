@@ -61,6 +61,33 @@ describe('TimeoutResend', () => {
     expect(result.error).not.toBeNull();
   });
 
+  it('says a timed-out read can be retried safely', async () => {
+    vi.stubGlobal('fetch', stalledFetch());
+    const resend = new TimeoutResend('re_test', { timeoutMs: 50 });
+
+    const result = await resend.emails.list();
+
+    expect(result.error?.message).toContain('did not respond');
+    expect(result.error?.message).not.toContain(
+      'may still have been processed',
+    );
+  });
+
+  it('warns that a timed-out send may have gone through', async () => {
+    vi.stubGlobal('fetch', stalledFetch());
+    const resend = new TimeoutResend('re_test', { timeoutMs: 50 });
+
+    const result = await resend.emails.send({
+      from: 'a@example.com',
+      to: 'b@example.com',
+      subject: 'hi',
+      text: 'hi',
+    });
+
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toContain('may still have been processed');
+  });
+
   it('still answers when the API responds in time', async () => {
     vi.stubGlobal(
       'fetch',
