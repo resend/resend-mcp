@@ -7,6 +7,7 @@ import { addAutomationTools } from '../../src/tools/automations.js';
 const create = vi.fn();
 const get = vi.fn();
 const duplicate = vi.fn();
+const update = vi.fn();
 const cancel = vi.fn();
 const retry = vi.fn();
 const listRuns = vi.fn();
@@ -19,6 +20,7 @@ const resend = {
     create,
     get,
     duplicate,
+    update,
     runs: { cancel, retry, list: listRuns, get: getRun },
   },
 } as unknown as Resend;
@@ -437,21 +439,76 @@ describe('variable path guidance', () => {
   });
 });
 
-describe('enable checks guidance', () => {
-  it('explains the 422 when turning an automation on', async () => {
+describe('enable guidance', () => {
+  it('says enabling publishes the latest workflow and when it changes nothing', async () => {
     const client = await makeClient();
     const { tools } = await client.listTools();
     const description =
       tools.find((t) => t.name === 'update-automation')?.description ?? '';
 
     expect(description).toContain(
-      'Turning an automation on (status "enabled" while it is "disabled" or "draining") checks each send email step against its template\'s current published version.',
+      'If the automation is off ("disabled" or "draining"), this publishes its latest workflow (the unpublished draft, if there is one) and turns it on',
     );
     expect(description).toContain(
-      'the API returns a 422 whose message names the first failing step, as `Step "<key>": <message>`',
+      'If it is already enabled and running a published workflow, nothing changes, and an unpublished draft stays unpublished.',
     );
     expect(description).toContain(
-      'Repeat until it turns on, because each attempt reports only one step.',
+      'it replaces the existing one, including any unpublished draft.',
     );
+  });
+
+  it('explains the 422 and the 409 when turning an automation on', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+    const description =
+      tools.find((t) => t.name === 'update-automation')?.description ?? '';
+
+    expect(description).toContain(
+      'the API returns a 422 validation_error, nothing is published, and the automation keeps its current status.',
+    );
+    expect(description).toContain('the automation has no steps to run');
+    expect(description).toContain('it has no trigger step');
+    expect(description).toContain(
+      '"Connect the trigger to at least one step."',
+    );
+    expect(description).toContain(
+      'a step is not valid, named as `Step "<key>": <message>`',
+    );
+    expect(description).toContain(
+      'Repeat until it turns on, because each attempt reports only one problem.',
+    );
+    expect(description).toContain(
+      'fails with a 409 resource_locked, the automation changed while it was being enabled. Try again.',
+    );
+  });
+
+  it('says a duplicate starts disabled and enabling publishes it', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+    const description =
+      tools.find((t) => t.name === 'duplicate-automation')?.description ?? '';
+
+    expect(description).toContain(
+      'The copy starts disabled and does not run until it is enabled.',
+    );
+    expect(description).toContain(
+      'then set status to "enabled" to publish it and turn it on.',
+    );
+  });
+
+  it('does not claim a publish in the update reply', async () => {
+    update.mockResolvedValue({ data: { id: 'aut_1' }, error: null });
+    const client = await makeClient();
+
+    const result = await client.callTool({
+      name: 'update-automation',
+      arguments: { id: 'aut_1', status: 'enabled' },
+    });
+
+    expect(update).toHaveBeenCalledWith('aut_1', { status: 'enabled' });
+    const text = (result.content as Array<{ type: string; text: string }>)
+      .map((c) => c.text)
+      .join('\n');
+    expect(text).toBe('Automation updated successfully.\nID: aut_1');
   });
 });
