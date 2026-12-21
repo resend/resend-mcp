@@ -22,6 +22,12 @@ const CREATE_TOPIC_TOOL = {
       .max(200)
       .optional()
       .describe('Topic description (max 200 characters)'),
+    visibility: z
+      .enum(['public', 'private'])
+      .optional()
+      .describe(
+        'Visibility on the unsubscribe page. "public": all contacts can see the topic. "private": only contacts who are opted in to the topic can see it. Defaults to "private".',
+      ),
   },
 } as const;
 
@@ -59,6 +65,12 @@ const UPDATE_TOPIC_TOOL = {
       .max(200)
       .optional()
       .describe('New topic description (max 200 characters)'),
+    visibility: z
+      .enum(['public', 'private'])
+      .optional()
+      .describe(
+        'New visibility on the unsubscribe page. "public": all contacts can see the topic. "private": only contacts who are opted in to the topic can see it.',
+      ),
   },
 } as const;
 
@@ -75,11 +87,12 @@ export function addTopicTools(server: McpServer, resend: Resend) {
   server.registerTool(
     'create-topic',
     CREATE_TOPIC_TOOL,
-    async ({ name, defaultSubscription, description }) => {
+    async ({ name, defaultSubscription, description, visibility }) => {
       const response = await resend.topics.create({
         name,
         defaultSubscription,
         description,
+        visibility,
       });
 
       if (response.error) {
@@ -155,11 +168,12 @@ export function addTopicTools(server: McpServer, resend: Resend) {
   server.registerTool(
     'update-topic',
     UPDATE_TOPIC_TOOL,
-    async ({ id, name, description }) => {
+    async ({ id, name, description, visibility }) => {
       const response = await resend.topics.update({
         id,
         name,
         description,
+        visibility,
       });
 
       if (response.error) {
