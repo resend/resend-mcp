@@ -127,17 +127,10 @@ export function addTopicTools(server: McpServer, resend: Resend) {
           type: 'text',
           text: `Found ${topics.length} topic${topics.length === 1 ? '' : 's'}${topics.length === 0 ? '.' : ':'}`,
         },
-        ...topics.map((topic) => {
-          const t = topic as unknown as {
-            visibility?: string;
-          };
-          const defaultSub = topic.default_subscription;
-          const visibility = t.visibility;
-          return {
-            type: 'text' as const,
-            text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${defaultSub}\nVisibility: ${visibility ?? '(unknown)'}`,
-          };
-        }),
+        ...topics.map((topic) => ({
+          type: 'text' as const,
+          text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${topic.default_subscription}\nVisibility: ${topic.visibility}`,
+        })),
       ],
     };
   });
@@ -150,16 +143,11 @@ export function addTopicTools(server: McpServer, resend: Resend) {
     }
 
     const topic = response.data;
-    const t = topic as unknown as {
-      visibility?: string;
-    };
-    const defaultSub = topic.default_subscription;
-    const visibility = t.visibility;
     return {
       content: [
         {
           type: 'text',
-          text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${defaultSub}\nVisibility: ${visibility ?? '(unknown)'}\nCreated at: ${topic.created_at}`,
+          text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${topic.default_subscription}\nVisibility: ${topic.visibility}\nCreated at: ${topic.created_at}`,
         },
       ],
     };

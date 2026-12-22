@@ -5,10 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addTopicTools } from '../../src/tools/topics.js';
 
 const create = vi.fn();
+const list = vi.fn();
+const get = vi.fn();
 const update = vi.fn();
 
 const resend = {
-  topics: { create, update },
+  topics: { create, list, get, update },
 } as unknown as Resend;
 
 async function makeClient() {
@@ -74,6 +76,40 @@ describe('create-topic', () => {
 
     expect(result.isError).toBe(true);
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('reading topics', () => {
+  const topic = {
+    id: 'topic_1',
+    name: 'Product updates',
+    default_subscription: 'opt_in',
+    visibility: 'public',
+    created_at: '2026-12-21T00:00:00.000Z',
+  };
+
+  it('shows visibility in list-topics', async () => {
+    list.mockResolvedValue({ data: { data: [topic] }, error: null });
+
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'list-topics',
+      arguments: {},
+    });
+
+    expect(JSON.stringify(result.content)).toContain('Visibility: public');
+  });
+
+  it('shows visibility in get-topic', async () => {
+    get.mockResolvedValue({ data: topic, error: null });
+
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'get-topic',
+      arguments: { id: 'topic_1' },
+    });
+
+    expect(JSON.stringify(result.content)).toContain('Visibility: public');
   });
 });
 
