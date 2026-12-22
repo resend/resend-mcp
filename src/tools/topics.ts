@@ -22,6 +22,12 @@ const CREATE_TOPIC_TOOL = {
       .max(200)
       .optional()
       .describe('Topic description (max 200 characters)'),
+    visibility: z
+      .enum(['public', 'private'])
+      .optional()
+      .describe(
+        'Visibility on the unsubscribe page. "public": all contacts can see the topic. "private": only contacts who are opted in to the topic can see it. Defaults to "private".',
+      ),
   },
 } as const;
 
@@ -59,6 +65,12 @@ const UPDATE_TOPIC_TOOL = {
       .max(200)
       .optional()
       .describe('New topic description (max 200 characters)'),
+    visibility: z
+      .enum(['public', 'private'])
+      .optional()
+      .describe(
+        'New visibility on the unsubscribe page. "public": all contacts can see the topic. "private": only contacts who are opted in to the topic can see it.',
+      ),
   },
 } as const;
 
@@ -75,11 +87,12 @@ export function addTopicTools(server: McpServer, resend: Resend) {
   server.registerTool(
     'create-topic',
     CREATE_TOPIC_TOOL,
-    async ({ name, defaultSubscription, description }) => {
+    async ({ name, defaultSubscription, description, visibility }) => {
       const response = await resend.topics.create({
         name,
         defaultSubscription,
         description,
+        visibility,
       });
 
       if (response.error) {
@@ -114,17 +127,10 @@ export function addTopicTools(server: McpServer, resend: Resend) {
           type: 'text',
           text: `Found ${topics.length} topic${topics.length === 1 ? '' : 's'}${topics.length === 0 ? '.' : ':'}`,
         },
-        ...topics.map((topic) => {
-          const t = topic as unknown as {
-            visibility?: string;
-          };
-          const defaultSub = topic.default_subscription;
-          const visibility = t.visibility;
-          return {
-            type: 'text' as const,
-            text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${defaultSub}\nVisibility: ${visibility ?? '(unknown)'}`,
-          };
-        }),
+        ...topics.map((topic) => ({
+          type: 'text' as const,
+          text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${topic.default_subscription}\nVisibility: ${topic.visibility}`,
+        })),
       ],
     };
   });
@@ -137,16 +143,11 @@ export function addTopicTools(server: McpServer, resend: Resend) {
     }
 
     const topic = response.data;
-    const t = topic as unknown as {
-      visibility?: string;
-    };
-    const defaultSub = topic.default_subscription;
-    const visibility = t.visibility;
     return {
       content: [
         {
           type: 'text',
-          text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${defaultSub}\nVisibility: ${visibility ?? '(unknown)'}\nCreated at: ${topic.created_at}`,
+          text: `Name: ${topic.name}\nID: ${topic.id}\nDescription: ${topic.description || '(none)'}\nDefault subscription: ${topic.default_subscription}\nVisibility: ${topic.visibility}\nCreated at: ${topic.created_at}`,
         },
       ],
     };
@@ -155,11 +156,12 @@ export function addTopicTools(server: McpServer, resend: Resend) {
   server.registerTool(
     'update-topic',
     UPDATE_TOPIC_TOOL,
-    async ({ id, name, description }) => {
+    async ({ id, name, description, visibility }) => {
       const response = await resend.topics.update({
         id,
         name,
         description,
+        visibility,
       });
 
       if (response.error) {
