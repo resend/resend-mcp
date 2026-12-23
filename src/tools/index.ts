@@ -12,6 +12,7 @@ export * from './feedback.js';
 export * from './inboxes.js';
 export * from './logs.js';
 export * from './oauthGrants.js';
+export * from './securityChecks.js';
 export * from './segments.js';
 export * from './suppressions.js';
 export * from './templates.js';

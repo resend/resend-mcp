@@ -161,7 +161,7 @@ ${WORKFLOW_GUIDANCE}`,
       .enum(['enabled', 'disabled'])
       .optional()
       .describe(
-        'Initial status. Default: disabled. Use "enabled" to activate immediately.',
+        'Initial status. Default: disabled (enable it later with update-automation). Use "enabled" to publish the workflow and turn the automation on right away.',
       ),
     workflow: workflowSchema,
   },
@@ -173,13 +173,15 @@ const UPDATE_AUTOMATION_TOOL = {
 
 **When to use:**
 - User wants to rename an automation
-- User wants to enable or disable an automation (use status: "disabled" to stop it)
+- User wants to turn an automation on (status: "enabled" publishes its latest workflow and turns it on). To stop one, use stop-automation
 - User wants to modify the workflow steps
 
 **Important:**
-- To disable/stop an automation, set status to "disabled". No new runs start, and each run in progress is cancelled when it reaches its next step.
-- Turning an automation on (status "enabled" while it is "disabled" or "draining") checks each send email step against its template's current published version. If a step fails, the API returns a 422 whose message names the first failing step, as \`Step "<key>": <message>\`, and the automation keeps its current status. Tell the user which step fails and why, fix the template (and publish it) or the step, and turn the automation on again. Repeat until it turns on, because each attempt reports only one step.
-- When updating the workflow, provide the complete new workflow — it replaces the existing one.
+- To stop an automation, use stop-automation, which lets the user choose whether runs in progress finish or are cancelled. Setting status to "disabled" here also stops it, but always cancels each run in progress when it reaches its next step.
+- To turn an automation on, set status to "enabled". If the automation is off ("disabled" or "draining"), this publishes its latest workflow (the unpublished draft, if there is one) and turns it on, so new events start runs. If it is already enabled and running a published workflow, nothing changes, and an unpublished draft stays unpublished.
+- Turning an automation on checks its workflow first. If a check fails, the API returns a 422 validation_error, nothing is published, and the automation keeps its current status. The message says what to fix: the automation has no steps to run, it has no trigger step, its trigger is not connected to a step ("Connect the trigger to at least one step."), or a step is not valid, named as \`Step "<key>": <message>\` (for example a send_email step whose template is not published). Tell the user what fails and why, fix the template (and publish it) or the workflow, and turn the automation on again. Repeat until it turns on, because each attempt reports only one problem.
+- If turning an automation on fails with a 409 resource_locked, the automation changed while it was being enabled. Try again.
+- When updating the workflow, provide the complete new workflow: it replaces the existing one, including any unpublished draft.
 - Use get-automation first to see the current workflow before making changes.
 
 ${WORKFLOW_GUIDANCE}`,
@@ -195,7 +197,7 @@ ${WORKFLOW_GUIDANCE}`,
       .enum(['enabled', 'disabled'])
       .optional()
       .describe(
-        'New status. Use "disabled" to stop the automation (prevents new runs).',
+        'New status. Use "enabled" to publish the latest workflow and turn the automation on. Fails with a validation error naming the step when a step is not valid. To stop the automation, use stop-automation instead of "disabled".',
       ),
     workflow: workflowSchema
       .optional()
@@ -249,7 +251,7 @@ const GET_AUTOMATION_TOOL = {
 const DUPLICATE_AUTOMATION_TOOL = {
   title: 'Duplicate Automation',
   description:
-    'Duplicate an existing automation by ID or Resend dashboard URL. Creates a copy with its own ID, including the steps and connections of the original. Use this when the user wants a new automation based on one they already have, instead of rebuilding the workflow from scratch. Use update-automation on the new ID to rename it or change its workflow.',
+    'Duplicate an existing automation by ID or Resend dashboard URL. Creates a copy with its own ID, including the steps and connections of the original. Use this when the user wants a new automation based on one they already have, instead of rebuilding the workflow from scratch. The copy starts disabled and does not run until it is enabled. Use update-automation on the new ID to rename it or change its workflow, then set status to "enabled" to publish it and turn it on.',
   inputSchema: {
     id: z
       .string()
@@ -360,6 +362,39 @@ A completed send_email step means Resend accepted the email, not that it was del
   },
 } as const;
 
+const STOP_AUTOMATION_TOOL = {
+  title: 'Stop Automation',
+  annotations: {
+    readOnlyHint: false,
+    openWorldHint: false,
+    destructiveHint: true,
+    idempotentHint: true,
+  },
+  description: `**Purpose:** Stop an automation so it starts no new runs.
+
+**Before using this tool:** Ask the user whether the runs in progress should finish or be cancelled, unless they already said. Reference the NAME of the automation when asking. You may only use this tool if the user explicitly confirms.
+
+**Two ways to stop:**
+- \`drain: false\` (default): the automation becomes \`disabled\` right away. Runs in progress and runs held at the plan's automation run limit (status quota_exceeded) are cancelled, so their contacts get no further emails from them. This can't be undone.
+- \`drain: true\`: the automation starts no new runs, and the runs in progress finish and send their remaining emails. Runs held at the plan's automation run limit (status quota_exceeded) are still cancelled. The returned status is \`draining\` while runs are still in progress, and the automation becomes \`disabled\` on its own once they finish. If no run is in progress, the status is \`disabled\` right away.
+
+To turn the automation back on, use update-automation with status "enabled".`,
+  inputSchema: {
+    id: z
+      .string()
+      .nonempty()
+      .describe(
+        'Automation ID or Resend dashboard URL (e.g. https://resend.com/automations/<id>)',
+      ),
+    drain: z
+      .boolean()
+      .optional()
+      .describe(
+        'true lets the runs in progress finish (status "draining" until they do), but runs held at the plan\'s automation run limit (status quota_exceeded) are still cancelled. false or omitted cancels them and disables the automation right away. Ask the user which they want.',
+      ),
+  },
+} as const;
+
 const CANCEL_AUTOMATION_RUN_TOOL = {
   title: 'Cancel Automation Run',
   annotations: {
@@ -369,7 +404,7 @@ const CANCEL_AUTOMATION_RUN_TOOL = {
     idempotentHint: true,
   },
   description:
-    'Cancel one automation run that has not finished (status running or quota_exceeded). Its remaining steps are skipped, so the contact gets no further emails from this run. Other runs and the automation itself keep going; to stop new runs, disable the automation with update-automation. Before using this tool, you MUST double-check with the user that they want to cancel this run. Reference the automation NAME and the run ID when confirming, and warn the user that cancelling is irreversible. You may only use this tool if the user explicitly confirms. Cancelling a run that is already cancelled succeeds and changes nothing. Fails if the run has already completed, failed or been skipped.',
+    'Cancel one automation run that has not finished (status running or quota_exceeded). Its remaining steps are skipped, so the contact gets no further emails from this run. Other runs and the automation itself keep going; to stop new runs, use stop-automation. Before using this tool, you MUST double-check with the user that they want to cancel this run. Reference the automation NAME and the run ID when confirming, and warn the user that cancelling is irreversible. You may only use this tool if the user explicitly confirms. Cancelling a run that is already cancelled succeeds and changes nothing. Fails if the run has already completed, failed or been skipped.',
   inputSchema: {
     automationId: z
       .string()
@@ -750,6 +785,47 @@ export function addAutomationTools(server: McpServer, resend: Resend) {
           {
             type: 'text',
             text: 'Use get-automation-runs with a runId to see step-by-step details for a specific run.',
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    'stop-automation',
+    STOP_AUTOMATION_TOOL,
+    async ({ id: rawId, drain = false }) => {
+      const id = extractIdFromUrl(rawId, 'automations');
+      const response = await resend.post<{
+        object: 'automation';
+        id: string;
+        status: 'disabled' | 'draining';
+      }>(`/automations/${id}/stop`, { drain });
+
+      if (response.error) {
+        throw new Error(
+          `Failed to stop automation: ${JSON.stringify(response.error)}`,
+        );
+      }
+
+      let outcome: string;
+      if (response.data.status === 'draining') {
+        outcome =
+          'The automation is draining. It starts no new runs, the runs in progress finish, and it becomes disabled once they do. Runs held at the automation run limit, if any, were cancelled.';
+      } else if (drain) {
+        outcome =
+          'The automation is now disabled. No run was in progress. Runs held at the automation run limit, if any, were cancelled.';
+      } else {
+        outcome =
+          'The automation is now disabled. Its runs in progress and runs held at the automation run limit were cancelled.';
+      }
+
+      return {
+        content: [
+          { type: 'text', text: outcome },
+          {
+            type: 'text',
+            text: `ID: ${response.data.id}\nStatus: ${response.data.status}`,
           },
         ],
       };

@@ -18,6 +18,7 @@ import {
   addInboxTools,
   addLogTools,
   addOAuthGrantTools,
+  addSecurityCheckTools,
   addSegmentTools,
   addSuppressionTools,
   addTemplateTools,
@@ -92,6 +93,7 @@ export function createMcpServer(
   addInboxTools(server, resend);
   addLogTools(server, resend);
   addOAuthGrantTools(server, resend);
+  addSecurityCheckTools(server, resend);
   addSegmentTools(server, resend);
   addSuppressionTools(server, resend);
   addTemplateTools(server, resend, apiClient, { withEditorSession });

@@ -473,6 +473,7 @@ Resend's MCP server gives your AI agent native access to the full Resend platfor
 - **Contact Properties**: Create, list, get, update, and remove custom contact attributes.
 - **API Keys**: Create, list, update, and remove API keys.
 - **Webhooks**: Create, list, get, update, and remove webhooks for event notifications, and inspect their delivery history — the events sent to a webhook, one event's payload, and the attempts made to deliver it. Replay an event to queue another delivery, and rotate a webhook's signing secret.
+- **Security Checks**: List the team's security checks, get one with the API keys, authorized apps, or SDK versions it flags, and ask for a new run.
 - **Logs**: List and inspect API request logs, including full request and response bodies.
 - **Usage**: Retrieve account-level usage and quota information: emails, contacts, segments, broadcasts, AI credits, automation runs, domains, and the API rate limit.
 - **Feedback**: Send feedback about Resend or this MCP server to the Resend team, such as a tool that fails or returns something confusing. Every other tool's description ends with a short line that points the agent to it.
