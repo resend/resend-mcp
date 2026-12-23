@@ -5,7 +5,10 @@ body:
   - type: input
     attributes:
       label: What version are you using?
+      description: Test the latest version before you open an issue.
       placeholder: "resend-mcp@x.y.z"
+    validations:
+      required: true
   - type: textarea
     attributes:
       label: Describe the Bug
