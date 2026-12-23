@@ -7,12 +7,12 @@ Examples:
 - Fix: `fix: handle missing api key`
 - Misc/Chore: `chore: update readme.md`
 
-See our AI policy: https://github.com/resend/resend-mcp/blob/main/CONTRIBUTING.md#ai-assisted-contributions
+Read our contributing guide first: https://github.com/resend/resend-mcp/blob/main/CONTRIBUTING.md
 -->
 
 ## Related issue or discussion
 
-<!-- Bug fixes need an issue and features need an agreed-upon RFC. Link it here. -->
+<!-- Bug fixes need an issue and features need an agreed-upon GitHub discussion. Link it here. -->
 
 ## What this changes
 
