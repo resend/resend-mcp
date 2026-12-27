@@ -74,6 +74,47 @@ describe('runHttp', () => {
     server.close();
   });
 
+  it.each([
+    '/.well-known/oauth-protected-resource',
+    '/.well-known/oauth-protected-resource/mcp',
+  ])('GET %s returns PRM with the /mcp resource', async (path) => {
+    const server = await runHttp({ replierEmailAddresses: [] }, 0);
+    const { port } = server.address() as AddressInfo;
+
+    const res = await fetch(`http://127.0.0.1:${port}${path}`);
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({
+      resource: `http://127.0.0.1:${port}/mcp`,
+      authorization_servers: ['https://api.resend.com'],
+      bearer_methods_supported: ['header'],
+    });
+
+    server.close();
+  });
+
+  it('PRM resource uses forwarded proto and host behind a proxy', async () => {
+    const server = await runHttp({ replierEmailAddresses: [] }, 0);
+    const { port } = server.address() as AddressInfo;
+
+    const res = await fetch(
+      `http://127.0.0.1:${port}/.well-known/oauth-protected-resource/mcp`,
+      {
+        headers: {
+          'x-forwarded-proto': 'https',
+          'x-forwarded-host': 'mcp.resend.com',
+        },
+      },
+    );
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.resource).toBe('https://mcp.resend.com/mcp');
+
+    server.close();
+  });
+
   it('POST / without a Bearer token returns 401 (routes to MCP transport)', async () => {
     const server = await runHttp({ replierEmailAddresses: [] }, 0);
     const { port } = server.address() as AddressInfo;

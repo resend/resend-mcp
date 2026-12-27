@@ -54,6 +54,33 @@ function extractBearerTokenFromWebRequest(req: Request): string | null {
   return parseBearerToken(req.headers.get('authorization'));
 }
 
+function firstHeaderValue(
+  value: string | string[] | undefined,
+): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw?.split(',')[0]?.trim() || undefined;
+}
+
+function protectedResourceMetadata(req: IncomingMessage) {
+  const forwardedProto = firstHeaderValue(req.headers['x-forwarded-proto']);
+  const protocol =
+    forwardedProto === 'https' || forwardedProto === 'http'
+      ? forwardedProto
+      : 'http';
+  const host =
+    firstHeaderValue(req.headers['x-forwarded-host']) ??
+    firstHeaderValue(req.headers.host);
+  if (!host || !/^(?:[a-z0-9.-]+|\[[0-9a-f:]+\])(?::\d+)?$/i.test(host))
+    return null;
+  const resource = new URL('/mcp', `${protocol}://${host}`).toString();
+
+  return {
+    resource,
+    authorization_servers: ['https://api.resend.com'],
+    bearer_methods_supported: ['header'],
+  };
+}
+
 export interface HttpTransportOptions {
   /**
    * Host used to derive the SDK's DNS-rebinding protection. Defaults to
@@ -103,6 +130,22 @@ export async function runHttp(
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok' }));
   });
+
+  const handleProtectedResource = (
+    req: IncomingMessage,
+    res: ServerResponse,
+  ) => {
+    const metadata = protectedResourceMetadata(req);
+    if (!metadata) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Invalid Host header' }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(metadata));
+  };
+  app.get('/.well-known/oauth-protected-resource', handleProtectedResource);
+  app.get('/.well-known/oauth-protected-resource/mcp', handleProtectedResource);
 
   // Checked in handleMcp before dispatching here — a factory throw becomes a 500, not this 401.
   const modernHandler = createMcpHandler(
