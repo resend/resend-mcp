@@ -1,6 +1,10 @@
+import { EventEmitter } from 'node:events';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import type { ClientRequest, IncomingMessage } from 'node:http';
+import https, { type RequestOptions } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport, McpServer } from '@modelcontextprotocol/server';
 import type { Resend } from 'resend';
@@ -308,5 +312,82 @@ describe('create-contact-import local file source', () => {
     expect(result.isError).toBe(true);
     expect(textOf(result as never)).toContain('Local file access is disabled');
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('create-contact-import URL source', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    create.mockResolvedValue({
+      data: { object: 'contact_import', id: 'imp_1' },
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    'http://169.254.169.254/latest/meta-data/',
+    'https://169.254.169.254/latest/meta-data/',
+    'https://127.0.0.1/secret.csv',
+    'https://[::ffff:169.254.169.254]/secret.csv',
+    'https://[2001:0:4136:e378:8000:63bf:3fff:fdd2]/secret.csv',
+    'https://example.com./secret.csv',
+    'https://localhost/secret.csv',
+    'file:///etc/passwd',
+  ])('rejects SSRF URL %s without making a request or calling Resend', async (url) => {
+    const requestSpy = vi.spyOn(https, 'request');
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'create-contact-import',
+      arguments: { url },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(requestSpy).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('fetches and uploads CSV from a valid public HTTPS URL', async () => {
+    const requestSpy = vi.spyOn(https, 'request').mockImplementation(((
+      _url: unknown,
+      _opts: unknown,
+      cb: unknown,
+    ) => {
+      const req = Object.assign(new EventEmitter(), {
+        destroy: vi.fn(),
+        end: vi.fn(),
+      });
+      const stream = new PassThrough();
+      const res = Object.assign(stream, {
+        statusCode: 200,
+        statusMessage: 'OK',
+        headers: { 'content-type': 'text/csv' },
+      });
+      stream.end('email,first_name\nada@example.com,Ada');
+      const callback = (typeof _opts === 'function' ? _opts : cb) as
+        | ((res: IncomingMessage) => void)
+        | undefined;
+      process.nextTick(() => {
+        callback?.(res as unknown as IncomingMessage);
+      });
+      return req as unknown as ClientRequest;
+    }) as typeof https.request);
+    const client = await makeClient();
+    const result = await client.callTool({
+      name: 'create-contact-import',
+      arguments: { url: 'https://93.184.216.34/contacts.csv' },
+    });
+
+    expect(result.isError).toBeFalsy();
+    expect(requestSpy).toHaveBeenCalledTimes(1);
+    const reqOpts = requestSpy.mock.calls[0][1] as RequestOptions;
+    expect(reqOpts.agent).toBe(false);
+    expect(reqOpts.headers).toEqual({ 'Accept-Encoding': 'identity' });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(await create.mock.calls[0][0].file.text()).toBe(
+      'email,first_name\nada@example.com,Ada',
+    );
   });
 });
