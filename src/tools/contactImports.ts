@@ -3,6 +3,7 @@ import type { Resend } from 'resend';
 import { z } from 'zod';
 import { moreResultsHint } from '../lib/pagination-hint.js';
 import { readAllowedFile } from '../lib/safe-access.js';
+import { safeFetchChunks } from '../lib/safe-fetch.js';
 
 const CREATE_CONTACT_IMPORT_TOOL = {
   title: 'Create Contact Import',
@@ -167,22 +168,16 @@ export function addContactImportTools(
         );
       }
 
-      let fileData: BlobPart;
+      let fileParts: BlobPart[];
       if (filePath !== undefined) {
-        fileData = await readAllowedFile(filePath, allowedFileDirs);
+        fileParts = [await readAllowedFile(filePath, allowedFileDirs)];
       } else if (url !== undefined) {
-        const res = await fetch(url);
-        if (!res.ok) {
-          throw new Error(
-            `Failed to fetch CSV from url (${res.status} ${res.statusText}).`,
-          );
-        }
-        fileData = await res.arrayBuffer();
+        fileParts = await safeFetchChunks(url);
       } else {
-        fileData = content as string;
+        fileParts = [content as string];
       }
 
-      const file = new File([fileData], filename ?? 'contacts.csv', {
+      const file = new File(fileParts, filename ?? 'contacts.csv', {
         type: 'text/csv',
       });
 
