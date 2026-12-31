@@ -512,3 +512,23 @@ describe('enable guidance', () => {
     expect(text).toBe('Automation updated successfully.\nID: aut_1');
   });
 });
+
+describe('topic_update guidance', () => {
+  it('documents the step for create and update', async () => {
+    const client = await makeClient();
+    const { tools } = await client.listTools();
+
+    for (const name of ['create-automation', 'update-automation']) {
+      const tool = tools.find((t) => t.name === name);
+      const description = tool?.description ?? '';
+      expect(description).toContain('### topic_update');
+      expect(description).toContain('"subscription": "opt_in" | "opt_out"');
+      expect(description).toContain(
+        'Opting in does not clear a global unsubscribe',
+      );
+      expect(JSON.stringify(tool?.inputSchema)).toContain(
+        'add_to_segment, topic_update.',
+      );
+    }
+  });
+});

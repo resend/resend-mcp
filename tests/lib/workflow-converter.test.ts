@@ -432,6 +432,11 @@ describe('API response configuration', () => {
       config: { skip: 'for', duration: '7 days' },
       expected: { skip: 'for', duration: '7 days' },
     },
+    {
+      type: 'topic_update' as const,
+      config: { topic_id: 'top_1', subscription: 'opt_out' },
+      expected: { topicId: 'top_1', subscription: 'opt_out' },
+    },
   ];
 
   for (const { type, config, expected } of cases) {
@@ -524,5 +529,64 @@ describe('round-trip', () => {
     );
 
     expect(roundTripped).toEqual(original);
+  });
+});
+
+describe('topic_update', () => {
+  it('sends topicId and an opt_out subscription as a linear step', () => {
+    const { steps, connections } = workflowToSdkOptions({
+      steps: [
+        {
+          key: 'trigger',
+          type: 'trigger',
+          config: { eventName: 'user.created' },
+          next: 'topic',
+        },
+        {
+          key: 'topic',
+          type: 'topic_update',
+          config: { topicId: 'top_1', subscription: 'opt_out' },
+          next: 'welcome',
+        },
+        {
+          key: 'welcome',
+          type: 'send_email',
+          config: { template: { id: 'tmpl_123' } },
+          next: null,
+        },
+      ],
+    });
+
+    expect(steps[1]).toEqual({
+      key: 'topic',
+      type: 'topic_update',
+      config: { topicId: 'top_1', subscription: 'opt_out' },
+    });
+    expect(connections).toEqual([
+      { from: 'trigger', to: 'topic' },
+      { from: 'topic', to: 'welcome' },
+    ]);
+  });
+
+  it('reads topic_id back as topicId', () => {
+    const workflow = sdkResponseToWorkflow(
+      [
+        {
+          key: 'topic',
+          type: 'topic_update',
+          config: { topic_id: 'top_1', subscription: 'opt_out' },
+        },
+      ],
+      [{ from: 'topic', to: 'welcome', type: 'default' }],
+    );
+
+    expect(workflow.steps).toEqual([
+      {
+        key: 'topic',
+        type: 'topic_update',
+        config: { topicId: 'top_1', subscription: 'opt_out' },
+        next: 'welcome',
+      },
+    ]);
   });
 });

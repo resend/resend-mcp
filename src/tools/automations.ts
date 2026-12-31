@@ -57,6 +57,15 @@ Uses "next".
 config: { "segmentId": "<segment_id>" }
 Uses "next".
 
+### topic_update: opt the contact in or out of one topic
+config: { "topicId": "<topic_id>", "subscription": "opt_in" | "opt_out" }
+One topic per step. "subscription" is "opt_in" or "opt_out".
+Opting in does not clear a global unsubscribe, and opting out of every topic does not set one.
+The change is saved before the next step runs, so a later send_email on that topic uses the new subscription.
+A missing or deleted topic is rejected when the automation is saved.
+A completed step reports contact_id, topic_id, subscription, and changed. changed is false when the contact's subscription already matched, including when they had no saved choice and the topic default already matched.
+Uses "next".
+
 ## Rules
 1. Every step must be reachable from the trigger via next/branches.
 2. Terminal steps have "next": null (or null branch values).
@@ -104,7 +113,7 @@ const workflowSchema = z
           type: z
             .string()
             .describe(
-              'Step type: trigger, send_email, delay, condition, wait_for_event, contact_update, contact_delete, add_to_segment.',
+              'Step type: trigger, send_email, delay, condition, wait_for_event, contact_update, contact_delete, add_to_segment, topic_update.',
             ),
           config: z
             .record(z.string(), z.unknown())
