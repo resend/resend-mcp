@@ -8,6 +8,7 @@ const list = vi.fn();
 const resend = {
   apiKeys: { list },
   automations: { list, runs: { list } },
+  broadcasts: { list },
   contactProperties: { list },
   contacts: { list, imports: { list }, segments: { list }, topics: { list } },
   domains: { list },
@@ -33,6 +34,7 @@ const tools: [string, Record<string, string>][] = [
   ['list-api-keys', {}],
   ['get-automation', {}],
   ['get-automation-runs', { automationId: 'automation-id' }],
+  ['list-broadcasts', {}],
   ['list-contact-imports', {}],
   ['list-contact-properties', {}],
   ['list-contacts', {}],
