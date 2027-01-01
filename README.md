@@ -95,6 +95,21 @@ In Warp's Settings, navigate to **Agents** > **MCP servers**, and click **+Add**
 }
 ```
 
+### Agent Foundation (a13n)
+
+[Agent Foundation (a13n)](https://a13n.dev/integrations/#resend) includes Resend as a built-in remote MCP preset using OAuth DCR:
+
+```yaml
+schema_version: "2"
+kind: mcp_server
+id: mcp-resend
+name: Resend
+transport:
+  url: https://mcp.resend.com/mcp
+  oauth:
+    registration: dcr
+```
+
 ### Authenticating with an API key
 
 If your client runs somewhere a browser login isn't possible (a server, CI, or a headless agent), pass a [Resend API key](https://resend.com/api-keys) as a Bearer token instead of using OAuth.
